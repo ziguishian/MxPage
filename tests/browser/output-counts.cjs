@@ -20,23 +20,25 @@ module.exports = async function checkOutputCounts(browser, baseUrl, db) {
     const detail = () => page.locator('label').filter({ hasText: /^详情图数量/ }).getByRole('combobox');
     async function choose(locator, value) {
       await locator.click();
-      await page.getByRole('option', { name: String(value), exact: true }).click();
+      await page.getByRole('option', { name: String(value), exact: true }).press('Enter');
     }
     await page.goto(`${baseUrl}/projects/${project.id}/configure`);
-    await page.getByRole('button', { name: '确认并生成 2 张图片', exact: true }).waitFor();
+    await page.getByRole('button', { name: '继续核对资料（共 2 张）', exact: true }).waitFor();
     await hero().getByText('0', { exact: true }).waitFor();
     assert.equal(await hero().textContent(), '0');
     assert.equal(await detail().textContent(), '2');
     await choose(detail(), 0);
     await page.getByRole('alert').filter({ hasText: '主图和详情图不能同时为 0' }).waitFor();
-    assert.equal(await page.getByRole('button', { name: '确认并生成 0 张图片', exact: true }).isDisabled(), true);
+    assert.equal(await page.getByRole('button', { name: '继续核对资料（共 0 张）', exact: true }).isDisabled(), true);
     assert.equal(submissions.length, 0);
     await choose(hero(), 1);
-    assert.equal(await page.getByRole('button', { name: '确认并生成 1 张图片', exact: true }).isEnabled(), true);
+    assert.equal(await page.getByRole('button', { name: '继续核对资料（共 1 张）', exact: true }).isEnabled(), true);
     await choose(detail(), 1);
     await choose(hero(), 0);
-    await page.getByRole('button', { name: '确认并生成 1 张图片', exact: true }).click();
-    await page.waitForURL(`**/projects/${project.id}/editor`);
+    const submitted = page.waitForResponse(response => response.url().endsWith('/detail-runs') && response.request().method() === 'POST');
+    await page.getByRole('button', { name: '继续核对资料（共 1 张）', exact: true }).click();
+    await submitted;
+    await page.waitForURL(`**/projects/${project.id}/flow/product`);
     assert.equal(submissions.length, 1);
     assert.equal(submissions[0].heroCount, 0);
     assert.equal(submissions[0].detailCount, 1);
@@ -45,7 +47,7 @@ module.exports = async function checkOutputCounts(browser, baseUrl, db) {
     assert.equal(saved.modelSnapshot.previewConfig.detailSectionCount, 1);
     await page.goto(`${baseUrl}/projects/${project.id}/configure`);
     await page.reload();
-    await page.getByRole('button', { name: '确认并生成 1 张图片', exact: true }).waitFor();
+    await page.getByRole('button', { name: '继续核对资料（共 1 张）', exact: true }).waitFor();
     await hero().getByText('0', { exact: true }).waitFor();
     assert.equal(await hero().textContent(), '0');
     assert.equal(await detail().textContent(), '1');

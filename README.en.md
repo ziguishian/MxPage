@@ -58,7 +58,7 @@ Prompt review has its own `/projects/[id]/prompts` page before the final image p
 
 Workflow errors distinguish model requests, result queries and image downloads. Ambiguous model retries require explicit billing consent. Recovering existing images only queries saved task IDs or downloads saved result URLs, then completes if all images are saved or remains partial if pages are missing, without new generation requests.
 
-[简体中文](README.md) · **English** · [Desktop downloads](https://github.com/ziguishian/MxPage/releases/latest) · [Release notes](docs/releases/v0.4.0.md) · [AI documentation](llms.txt)
+[简体中文](README.md) · **English** · [Desktop downloads](https://github.com/ziguishian/MxPage/releases/latest) · [Release notes](docs/releases/v0.4.1.md) · [AI documentation](llms.txt)
 
 MxPage is an MIT-licensed, locally deployable workspace for product hero images, complete e-commerce detail pages, batch image translation and Xiaohongshu / RED posts. Maintained by **Lingju Huijing (灵矩绘境 / MatrixInspire)**.
 
@@ -164,12 +164,12 @@ These three studies used `gpt-6-luna` and `gpt-image-2.5-flare` at `low` quality
 
 Download from [Releases](https://github.com/ziguishian/MxPage/releases/latest):
 
-| Platform | v0.4.0 asset |
+| Platform | v0.4.1 asset |
 | --- | --- |
-| Windows x64 installer | `MxPage-0.4.0-windows-x64.exe` |
-| macOS Apple Silicon disk image | `MxPage-0.4.0-macos-arm64.dmg` |
-| Windows x64 | `MxPage-0.4.0-windows-x64.zip` |
-| macOS Apple Silicon | `MxPage-0.4.0-macos-arm64.zip` |
+| Windows x64 installer | `MxPage-0.4.1-windows-x64.exe` |
+| macOS Apple Silicon disk image | `MxPage-0.4.1-macos-arm64.dmg` |
+| Windows x64 | `MxPage-0.4.1-windows-x64.zip` |
+| macOS Apple Silicon | `MxPage-0.4.1-macos-arm64.zip` |
 | macOS Intel | `MxPage-0.3.2-macos-x64.zip` |
 
 Extract the entire ZIP and open `MxPage.exe` or `MxPage.app`. No separate Node.js installation is needed. The Mac app can be moved to Applications. These are installation-free archives; user data stays in the OS data directory rather than beside the executable:

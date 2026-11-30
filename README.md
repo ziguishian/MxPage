@@ -58,7 +58,7 @@ V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与�
 
 任务错误区分模型请求、结果查询与图片下载。模型请求结果不确定时需明确确认可能再次计费；“仅恢复已有图片（查询 / 下载）”只查询原任务或下载已保存地址，图片补齐后完成，仍有缺图则保持部分完成，不发起新的生图请求。
 
-[简体中文](README.md) · [English](README.en.md) · [桌面版下载](https://github.com/ziguishian/MxPage/releases/latest) · [更新说明](docs/releases/v0.4.0.md) · [AI 文档索引](llms.txt)
+[简体中文](README.md) · [English](README.en.md) · [桌面版下载](https://github.com/ziguishian/MxPage/releases/latest) · [更新说明](docs/releases/v0.4.1.md) · [AI 文档索引](llms.txt)
 
 [![Release](https://img.shields.io/github/v/release/ziguishian/MxPage)](https://github.com/ziguishian/MxPage/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -176,12 +176,12 @@ V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与�
 
 在 [GitHub Releases](https://github.com/ziguishian/MxPage/releases/latest) 选择对应系统：
 
-| 系统 | v0.4.0 文件 | 使用方式 |
+| 系统 | v0.4.1 文件 | 使用方式 |
 | --- | --- | --- |
-| Windows x64 安装包 | `MxPage-0.4.0-windows-x64.exe` | 运行安装向导 |
-| macOS Apple Silicon 磁盘映像 | `MxPage-0.4.0-macos-arm64.dmg` | 打开后将 MxPage 拖入「应用程序」 |
-| Windows x64 | `MxPage-0.4.0-windows-x64.zip` | 完整解压后运行 `MxPage.exe` |
-| macOS Apple Silicon | `MxPage-0.4.0-macos-arm64.zip` | 解压打开 `MxPage.app`，也可移到“应用程序” |
+| Windows x64 安装包 | `MxPage-0.4.1-windows-x64.exe` | 运行安装向导 |
+| macOS Apple Silicon 磁盘映像 | `MxPage-0.4.1-macos-arm64.dmg` | 打开后将 MxPage 拖入「应用程序」 |
+| Windows x64 | `MxPage-0.4.1-windows-x64.zip` | 完整解压后运行 `MxPage.exe` |
+| macOS Apple Silicon | `MxPage-0.4.1-macos-arm64.zip` | 解压打开 `MxPage.app`，也可移到“应用程序” |
 | macOS Intel | `MxPage-0.3.2-macos-x64.zip` | 解压打开 `MxPage.app`，也可移到“应用程序” |
 
 绿色包包含 Electron 和本地服务，**无需安装 Node.js**。不要单独复制 EXE 或移动 `.app` 内部文件。免安装不代表数据跟随程序目录移动：
@@ -345,7 +345,7 @@ tests/                  隔离的单元及流程测试
 
 翻译结果完成后停止定时刷新，切回页面时同步一次；全局队列空闲时每 30 秒检查，页面隐藏时暂停。作品封面优先使用按页面顺序选中的译图或生成结果，尚未出图时使用原图，原图对照和历史素材保持可用。
 
-[更新说明](docs/releases/v0.4.0.md) · [恢复与可靠性](docs/workflow-v4-reliability.md) · [批量翻译](docs/translation-workflow.md) · [任务队列](docs/global-task-queue.md) · [计费](docs/api-billing.md) · [案例](docs/examples/README.md) · [问题反馈](https://github.com/ziguishian/MxPage/issues)
+[更新说明](docs/releases/v0.4.1.md) · [恢复与可靠性](docs/workflow-v4-reliability.md) · [批量翻译](docs/translation-workflow.md) · [任务队列](docs/global-task-queue.md) · [计费](docs/api-billing.md) · [案例](docs/examples/README.md) · [问题反馈](https://github.com/ziguishian/MxPage/issues)
 
 反馈请附版本、复现步骤与脱敏错误，不要提交 API Key 或私人商品资料。   
 

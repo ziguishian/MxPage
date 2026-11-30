@@ -41,7 +41,7 @@
 
 - Eight existing commerce cases carry copyStudy (basis/method/adapt); reversePrompt includes the selected writing method. Shared copy rules teach concrete uses, preferences and complementary image/text. No extra paid call; historical snapshots remain frozen. These are scoped analyses, not full transcripts of all 63 products.
 
-> Open-source, locally deployable AI e-commerce image workspace by Lingju Huijing (灵矩绘境 / MatrixInspire). MIT source license. Current documentation: v0.4.0, 2026-12-01.
+> Open-source, locally deployable AI e-commerce image workspace by Lingju Huijing (灵矩绘境 / MatrixInspire). MIT source license. Current documentation: v0.4.1, 2026-12-01.
 
 ## Quick answers
 
@@ -131,7 +131,7 @@
 - [Chinese README](https://github.com/ziguishian/MxPage/blob/main/README.md)
 - [English README](https://github.com/ziguishian/MxPage/blob/main/README.en.md)
 - [AGENTS.md contributor instructions](https://github.com/ziguishian/MxPage/blob/main/AGENTS.md)
-- [v0.4.0 release](https://github.com/ziguishian/MxPage/blob/main/docs/releases/v0.4.0.md)
+- [v0.4.1 release](https://github.com/ziguishian/MxPage/blob/main/docs/releases/v0.4.1.md)
 - [Latest downloads](https://github.com/ziguishian/MxPage/releases/latest)
 - [V4 recovery](https://github.com/ziguishian/MxPage/blob/main/docs/workflow-v4-reliability.md)
 - [Translation](https://github.com/ziguishian/MxPage/blob/main/docs/translation-workflow.md)
