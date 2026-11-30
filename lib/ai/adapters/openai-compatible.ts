@@ -1,8 +1,9 @@
 import { callText } from "@/lib/ai/text-transport";
-import { getRequestProviderCredentials } from "@/lib/services/provider-runtime";
+import { parseBase64DataUrl } from "@/lib/utils/image-data-url";
 import { textEndpoint, normalizeOpenAiBaseUrl, type TextSettings } from "@/lib/ai/text-protocol";
 import { resolveImageModel, resolveImageProtocol, type ImageSettings } from "@/lib/ai/image-protocol";
 import { generateEvoLinkImage } from "./evolink-image";
+import { closeAiDallEProfile } from "../closeai-catalog";
 import { z } from "zod";
 
 import type {
@@ -117,15 +118,9 @@ function resolveOpenAiSize(input: { model?: string; aspectRatio?: "1:1" | "3:4" 
 }
 
 function dataUrlToInlineData(dataUrl: string) {
-  const match = dataUrl.match(/^data:(.+?);base64,(.+)$/);
-  if (!match) {
-    throw new Error("Invalid base64 image data URL.");
-  }
-
-  return {
-    mimeType: match[1],
-    data: match[2],
-  };
+  const data = parseBase64DataUrl(dataUrl);
+  if (!data) throw new Error("参考图数据无效，请重新上传图片。");
+  return data;
 }
 
 function dataUrlToBlob(dataUrl: string) {
@@ -133,6 +128,20 @@ function dataUrlToBlob(dataUrl: string) {
   return new Blob([Buffer.from(inlineData.data, "base64")], {
     type: inlineData.mimeType,
   });
+}
+
+async function validateDallE2Edit(image: string, mask?: string) {
+  const { default: sharp } = await import("sharp");
+  let edge: number | undefined;
+  for (const source of mask ? [image, mask] : [image]) {
+    const { data, mimeType } = dataUrlToInlineData(source);
+    const bytes = Buffer.from(data, "base64");
+    const message = "DALL·E 2 的原图和蒙版需要使用相同尺寸的正方形 PNG，每张小于 4 MB。";
+    if (mimeType !== "image/png" || bytes.length >= 4 * 1024 * 1024) throw new Error(message);
+    const info = await sharp(bytes).metadata().catch(() => null);
+    if (info?.format !== "png" || info.width !== info.height || (edge !== undefined && edge !== info.width)) throw new Error(message);
+    edge = info.width;
+  }
 }
 
 function extractTextContent(payload: unknown) {
@@ -366,7 +375,6 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       model?: string;
     },
   ) {
-    const costReservation = init?.method === "POST" && !options?.skipModelDispatch ? await getRequestProviderCredentials().agentBeforeDispatch?.() : undefined;
     const controller = new AbortController();
     const externalSignal = init?.signal;
     const abortFromExternalSignal = () => controller.abort(externalSignal?.reason);
@@ -399,7 +407,6 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       });
 
       const body = await response.text();
-      if (costReservation) await getRequestProviderCredentials().agentAfterDispatch?.(costReservation, { model, category, requestBody: init?.body, responseBody: body, statusCode: response.status, success: response.ok });
       const upstreamModel = tryParseJsonBody(body)?.model;
       if (!options?.suppressUsageLog) {
         await logApiUsage({
@@ -428,7 +435,6 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
         durationMs: Date.now() - startedAt,
       };
     } catch (error) {
-      if (costReservation) await getRequestProviderCredentials().agentAfterDispatch?.(costReservation, { model, responseBody: "", statusCode: 0, success: false });
       if (!options?.suppressUsageLog) {
         await logApiUsage({
           providerBaseUrl: normalizeBaseUrl(this.baseUrl),
@@ -615,6 +621,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     native = false,
   ) {
     const base = deriveGoogleBaseUrl(this.baseUrl);
+    const startedAt = Date.now();
     // Native Gemini image generation uses one endpoint and never resends on failure.
     const version = /\/v1$/i.test(normalizeBaseUrl(this.baseUrl)) ? "v1" : "v1beta";
     const attempts = [native ? `${normalizeOpenAiBaseUrl(this.baseUrl).replace(/\/v\d+(?:beta)?$/, "/v1beta")}${path}` : `${base}/${version}${path}`];
@@ -725,7 +732,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       ...readMonitorContext(monitor),
       category: inferCategory(`${base}/v1${path}`, typeof body === "object" ? (body as Record<string, unknown>) : null),
       statusCode: collapsedAttempts[collapsedAttempts.length - 1]?.statusCode ?? 0,
-      durationMs: 0,
+      durationMs: Date.now() - startedAt,
       success: false,
       requestBytes: Buffer.byteLength(requestBody),
       responseBytes: 0,
@@ -934,6 +941,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
   }
 
   private async generateGeminiImageWithGoogleProtocol(input: {
+    beforeSubmit?: ImageGenerationRequest["beforeSubmit"];
     model: string;
     prompt: string;
     referenceImages?: string[];
@@ -942,11 +950,13 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     aspectRatio?: "1:1" | "3:4" | "9:16";
     monitor?: AiMonitorContext;
     signal?: AbortSignal;
+    timeoutMs?: number;
   }, native = false) {
     const imageParts = [input.baseImage ?? null, ...(input.referenceImages ?? [])]
       .filter(Boolean)
       .map((item) => ({ inlineData: dataUrlToInlineData(item as string) }));
 
+    await input.beforeSubmit?.();
     const payload = await this.requestGoogleJson<any>(`/models/${encodeURIComponent(input.model.replace(/^models\//, ""))}:generateContent`, {
       contents: [
         {
@@ -957,11 +967,11 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       generationConfig: {
         responseModalities: ["TEXT", "IMAGE"],
         candidateCount: 1,
-        imageConfig: {
-          aspectRatio: resolveAspectRatio(input),
-        },
+        ...(input.size === "auto" && !input.aspectRatio ? {} : {
+          imageConfig: { aspectRatio: resolveAspectRatio(input) },
+        }),
       },
-    }, 90000, input.monitor, input.signal, native);
+    }, input.timeoutMs ?? 180000, input.monitor, input.signal, native);
 
     return extractGoogleImageResult(payload);
   }
@@ -973,7 +983,6 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     const success = async (result: ImageGenerationResult) => { await this.settings.onImageSuccess?.(input.model, route); return result; };
     if (route.protocol === "gemini_native" || route.protocol === "gemini_proxy") {
       if (input.mask) throw new Error("当前 Gemini 图像接口不支持蒙版编辑。");
-      await input.beforeSubmit?.();
       return success(await this.generateGeminiImageWithGoogleProtocol(input, route.protocol === "gemini_native"));
     }
     if (route.protocol === "evolink_tasks") {
@@ -984,27 +993,43 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       }), route.contract));
     }
     if (input.upstreamTask) throw new Error("此任务需要原异步图像协议，请切回任务原服务后继续。");
-    const form = new FormData();
-    if (input.mask) form.append("mask", dataUrlToBlob(input.mask), "mask.png");
-    form.append("quality", input.quality ?? "auto");
-    form.append("model", input.model);
-    form.append("prompt", input.prompt);
-    form.append("size", resolveOpenAiSize(input));
-    if (input.background && input.background !== "auto") form.append("background", input.background);
-    if (input.outputFormat) form.append("output_format", input.outputFormat);
-    if (typeof input.outputCompression === "number" && input.outputFormat !== "png") form.append("output_compression", String(input.outputCompression));
-    if (input.moderation) form.append("moderation", input.moderation);
     const images = input.referenceImages ?? [];
-    images.forEach((image, index) => form.append(images.length > 1 ? "image[]" : "image", dataUrlToBlob(image), `reference-${index}.png`));
+    const legacy = closeAiDallEProfile(this.baseUrl, input.model);
+    const fields: Record<string, string | number> = { model: input.model, prompt: input.prompt };
+    if (legacy) {
+      if (input.model === "dall-e-3" && (images.length || input.mask)) throw new Error("DALL·E 3 仅支持文生图，请选择支持参考图的模型。");
+      if (images.length > legacy.maxReferences || (input.mask && !images.length)) throw new Error("DALL·E 2 编辑需要一张原图，可附加一张蒙版。");
+      if (images.length) await validateDallE2Edit(images[0], input.mask);
+      if (Array.from(input.prompt).length > legacy.maxPrompt) throw new Error(`${input.model} 的提示词最多 ${legacy.maxPrompt} 个字符。`);
+      if (!legacy.qualities.includes(input.quality ?? "auto") || (input.outputFormat && input.outputFormat !== "png") ||
+          (input.background && input.background !== "auto") || input.moderation === "low" || (input.outputCompression !== undefined && input.outputCompression !== 100)) {
+        throw new Error(`${input.model} 不支持当前质量、背景、格式、压缩或审核设置，请调整图像参数。`);
+      }
+      fields.size = input.size && input.size !== "auto" ? input.size :
+        input.model === "dall-e-3" && input.aspectRatio && input.aspectRatio !== "1:1" ? "1024x1792" : "1024x1024";
+      if (!legacy.sizes.includes(fields.size)) throw new Error(`${input.model} 支持的尺寸为 ${legacy.sizes.join("、")}。`);
+      if (input.quality === "medium" || input.quality === "high") fields.quality = input.quality === "high" ? "hd" : "standard";
+      fields.response_format = "b64_json";
+    } else {
+      fields.quality = input.quality ?? "auto";
+      fields.size = resolveOpenAiSize(input);
+      if (input.background && input.background !== "auto") fields.background = input.background;
+      if (input.outputFormat) fields.output_format = input.outputFormat;
+      if (typeof input.outputCompression === "number" && input.outputFormat !== "png") fields.output_compression = input.outputCompression;
+      if (input.moderation) fields.moderation = input.moderation;
+    }
     const path = `/images/${images.length ? "edits" : "generations"}`;
-    const request = images.length
-      ? { method: "POST", body: form, signal: input.signal }
-      : {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: input.model, prompt: input.prompt, quality: input.quality ?? "auto", size: resolveOpenAiSize(input), n: 1, ...(input.background && input.background !== "auto" ? { background: input.background } : {}), ...(input.outputFormat ? { output_format: input.outputFormat } : {}), ...(typeof input.outputCompression === "number" && input.outputFormat !== "png" ? { output_compression: input.outputCompression } : {}), ...(input.moderation ? { moderation: input.moderation } : {}) }),
-          signal: input.signal,
-        };
+    const request: RequestInit = { method: "POST", signal: input.signal };
+    if (images.length) {
+      const form = new FormData();
+      for (const [key, value] of Object.entries(fields)) form.append(key, String(value));
+      if (input.mask) form.append("mask", dataUrlToBlob(input.mask), "mask.png");
+      images.forEach((image, index) => form.append(images.length > 1 ? "image[]" : "image", dataUrlToBlob(image), `reference-${index}.png`));
+      request.body = form;
+    } else {
+      request.headers = { "Content-Type": "application/json" };
+      request.body = JSON.stringify({ ...fields, n: 1 });
+    }
     await input.beforeSubmit?.();
     const response = await this.requestRaw(path, request, input.timeoutMs ?? 180000, input.monitor, { singleAttempt: true });
     if (!response.ok) throw Object.assign(new Error(response.status === 404 || response.status === 405

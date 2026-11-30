@@ -70,9 +70,45 @@ test("partial results remain partial and stale workers are presented as interrup
   assert.equal(staleTask.status, "RUNNING");
 });
 
+test("active requests are not uncertain until their worker stops, while explicit uncertainty remains visible", () => {
+  const checkpoint = { requests: { plan: { state: "running" } } };
+  const active = run({ stage: "PLAN", checkpoint });
+  assert.equal(buildTaskQueue([], [active], now.getTime())[0].uncertain, 0);
+  const stale = buildTaskQueue([], [{ ...active, leaseUntil: new Date(now.getTime() - 1) }], now.getTime())[0];
+  assert.equal(stale.uncertain, 1);
+  assert.equal(stale.status, "UNCERTAIN");
+  assert.equal(buildTaskQueue([], [{ ...active, checkpoint: { requests: { plan: { state: "uncertain" } } } }], now.getTime())[0].uncertain, 1);
+});
+
 test("only public summary metadata leaves the queue projection", () => {
   const rows = buildTaskQueue([task({ inputPayload: { apiKey: "private-key", prompt: "private-copy" }, outputPayload: { base64: "private-image" } })], [run({ input: { apiKey: "private-key" }, checkpoint: { plan: { secret: "private-plan" }, images: [] } })], now.getTime());
   assert.doesNotMatch(JSON.stringify(rows), /private-|leaseToken|inputPayload|checkpoint|base64/);
+});
+
+test("V4 queue ignores archived quality failures and reports fully generated sets as complete", () => {
+  const checkpoint = { workflowVersion: 4, images: [{ sectionId: "one", assetId: "image-1" }], requests: {
+    "GENERATE:one": { state: "uncertain" }, "IMAGE_REVIEW:one": { state: "uncertain" }, "SET_REVIEW:0": { state: "rejected" },
+  }, lastError: { stage: "SET_REVIEW", message: "old quality timeout" } };
+  const old = run({ status: "PARTIAL", stage: "SET_REVIEW", leaseToken: null, leaseUntil: null, error: "old quality timeout", checkpoint });
+  const done = buildTaskQueue([], [old], now.getTime())[0];
+  assert.equal(done.status, "COMPLETED");
+  assert.equal(done.message, "图片生成已完成");
+  assert.equal(done.error, undefined);
+  assert.equal(done.uncertain, 0);
+  assert.equal(done.failed, 0);
+  assert.equal(taskShouldShow(done), false);
+  assert.equal(old.status, "PARTIAL", "Queue projection preserves archived database data");
+  const partial = buildTaskQueue([], [{ ...old, checkpoint: { ...checkpoint, images: [...checkpoint.images, { sectionId: "two" }], requests: { ...checkpoint.requests, "GENERATE:two": { state: "rejected" } } } }], now.getTime())[0];
+  assert.equal(partial.status, "PARTIAL");
+  assert.equal(partial.failed, 1);
+  assert.equal(partial.uncertain, 0);
+  assert.equal(partial.completed, 1);
+  assert.equal(partial.total, 2);
+  assert.equal(partial.error, undefined);
+  const parent = task({ status: "FAILED", taskType: "BATCH_CREATE", inputPayload: { workflow: "detail-batch-v1" }, outputPayload: { items: [{ runId: old.id, status: "PARTIAL" }] } });
+  assert.equal(buildTaskQueue([parent], [old], now.getTime())[0].status, "SUCCESS");
+  const legacy = buildTaskQueue([], [{ ...old, checkpoint: { ...checkpoint, workflowVersion: 3 } }], now.getTime())[0];
+  assert.notEqual(legacy.status, "COMPLETED");
 });
 
 test("empty and attention-only queues start collapsed; newly running work opens once", () => {

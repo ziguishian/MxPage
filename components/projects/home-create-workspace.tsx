@@ -1,16 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { QuickStartWorkspace } from "./quick-start-workspace";
 import { BatchDetailWorkspace } from "./batch-detail-workspace";
 
 export function HomeCreateWorkspace({ initialBatch = false }: { initialBatch?: boolean }) {
   const [batch, setBatch] = useState(initialBatch);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setHeaderSlot(document.getElementById("home-create-mode"));
+  }, []);
 
   return (
     <>
-      <div className="mx-auto flex max-w-4xl items-center gap-3 text-sm">
+      {headerSlot && createPortal(<div className="flex items-center gap-3 whitespace-nowrap text-sm">
         <span className={cn("transition-colors", batch ? "text-muted-foreground" : "font-medium text-foreground")}>单商品</span>
         <button
           type="button"
@@ -29,7 +34,7 @@ export function HomeCreateWorkspace({ initialBatch = false }: { initialBatch?: b
           )} />
         </button>
         <span className={cn("transition-colors", batch ? "font-medium text-foreground" : "text-muted-foreground")}>批量生成</span>
-      </div>
+      </div>, headerSlot)}
       <div hidden={batch}><QuickStartWorkspace /></div>
       <div hidden={!batch}><BatchDetailWorkspace /></div>
     </>

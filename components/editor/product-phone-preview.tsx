@@ -113,6 +113,5 @@ function GenericProductPhonePreview({ name, platform, sections, progress, select
       <img src="/assets/phone-mockup-frame.png" alt="" aria-hidden="true" data-testid="phone-mockup-overlay" className="mx-phone-frame" />
     </div>
     <p className="mt-5 text-center text-xs leading-5 text-muted-foreground">滚动查看整页，点击图片可在编辑区修改。详情图按原比例无缝排列；手机外框和界面不会导出。</p>
-    {sections.some(s => s.imageUrl && imageReview(s, progress)?.passed === false) && <p className="mt-2 text-center text-xs text-amber-700 dark:text-amber-400">部分图片被标记为需检查，请在编辑区核对。</p>}
   </section>;
 }

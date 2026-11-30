@@ -12,10 +12,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, Download, ChevronLeft, ChevronRight, Smartphone, LayoutGrid, Expand, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ProductPhonePreview, ProductImage, imageReview } from "./product-phone-preview";
+import { ProductPhonePreview, ProductImage } from "./product-phone-preview";
 import { listingFields, type ListingPreview } from "./taobao-product-preview";
 import { CommercePlanSummary } from "./commerce-plan-summary";
 import { PromptReviewPanel } from "./prompt-review-panel";
+import { V5WorkflowPanel } from "./v5-workflow-panel";
+import type { V5Checkpoint } from "@/lib/detail-runs/v5/contracts";
+import { activeFlowStep, flowHref } from "@/lib/detail-runs/v5/flow";
 import type { PromptReview } from "@/lib/detail-runs/prompt-review";
 import { SupplementalInfoDialog } from "./supplemental-info-dialog";
 import { normalizeSupplementalQuestions, supplementalQuestionSetId } from "@/lib/detail-runs/supplemental-input";
@@ -28,14 +31,13 @@ import { fileToBase64Payload } from "@/lib/utils/base64-upload";
 import { validateUploadFiles } from "@/lib/storage/upload-limits";
 import { contentLanguageOptions, contentLanguageLabels } from "@/lib/utils/content-language";
 import type { RunCheckpoint } from "@/lib/detail-runs/contracts";
-import { designIssueLabel } from "@/lib/detail-runs/art-direction";
 import { ApiRequestError, fetchApiProgress, readApiResponse as read, requestErrorMessage } from "@/lib/utils/request-error";
 
 type Run = { createdAt?: string; updatedAt?: string; id: string; status: string; stage: string; error?: string; draining?: boolean; input?: { heroCount?: number; detailCount?: number }; timingHistory?: TimingHistoryEntry[]; checkpoint: RunCheckpoint & Pick<import("@/lib/detail-runs/service-v4").V4Checkpoint, "lastError"> & { workflowVersion?: number; promptReview?: PromptReview; setReviewAssetIds?: string[]; requests?: Record<string, { state: string; error?: string; failureCode?: string; resultSource?: { url: string }; upstreamTask?: import("@/lib/ai/provider-client").UpstreamImageTask }>; requestTimings?: Record<string, RequestTiming> } };
-const workflowStageLabels: Record<string, string> = { INPUT_SUGGESTIONS: "推断商品补充选项", PREPARE: "准备商品资料", PLAN: "规划商品内容", WAITING_INPUT: "等待补充信息", WAITING_PROMPTS: "等待确认逐页提示词", ART_DIRECTION: "设计整套视觉分镜", GENERATE: "生成商品图片", IMAGE_REVIEW: "检查图片质量", SET_REVIEW: "检查整套页面" };
+const workflowStageLabels: Record<string, string> = { BRIEF: "商品理解", STRATEGY: "整套策划", TYPESET: "精确排版", WAITING_SAMPLE_APPROVAL: "等待确认样图", INPUT_SUGGESTIONS: "推断商品补充选项", PREPARE: "准备商品资料", PLAN: "规划商品内容", WAITING_INPUT: "等待补充信息", WAITING_PROMPTS: "等待确认逐页提示词", ART_DIRECTION: "设计整套视觉分镜", GENERATE: "生成商品图片", IMAGE_REVIEW: "图片已生成", SET_REVIEW: "图片已生成" };
 const post = (url: string, data: unknown) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(read);
 
-export function DetailWorkspace({ initialProject, pageMode = "preview" }: { initialProject: any; pageMode?: "preview" | "prompts" }) {
+export function DetailWorkspace({ initialProject, pageMode = "preview", editSectionId }: { initialProject: any; pageMode?: "preview" | "prompts"; editSectionId?: string }) {
   const router = useRouter();
   const [project, setProject] = useState(initialProject);
   const [run, setRun] = useState<Run | null>(null);
@@ -44,7 +46,7 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
   const [generatingSectionId, setGeneratingSectionId] = useState<string>();
   const [connectionError, setConnectionError] = useState("");
   const [missing, setMissing] = useState(false);
-  const [selected, setSelected] = useState<string>(initialProject.sections[0]?.id || "");
+  const [selected, setSelected] = useState<string>(initialProject.sections.find((s: {id:string})=>s.id===editSectionId)?.id || initialProject.sections[0]?.id || "");
   const [heroIndex, setHeroIndex] = useState(0);
   const [view, setView] = useState<"phone" | "images">("phone");
   const [skin, setSkin] = useState<"taobao" | "generic">(initialProject.platform === "xiaohongshu" ? "generic" : "taobao");
@@ -83,7 +85,6 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
     const poll = async () => {
       if (stopped || polling) return;
       clearTimeout(timeout);
-      if (document.visibilityState === "hidden") return;
       polling = true;
       try { await refresh(controller.signal); failures = 0; }
       catch (error) {
@@ -92,7 +93,7 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
           else { failures++; setConnectionError(requestErrorMessage(error, "暂时无法更新进度，正在重新连接，已显示的图片会保留。")); }
         }
       }
-      finally { polling = false; if (!stopped) timeout = setTimeout(poll, pollActive.current ? Math.min(30000, 2500 * 2 ** Math.min(failures, 4)) : 30000); }
+      finally { polling = false; if (!stopped) timeout = setTimeout(poll, document.visibilityState === "hidden" ? 30000 : pollActive.current ? Math.min(30000, 2500 * 2 ** Math.min(failures, 4)) : 30000); }
     };
     const visible = () => { if (document.visibilityState !== "hidden") void poll(); };
     document.addEventListener("visibilitychange", visible); window.addEventListener("focus", visible);
@@ -102,12 +103,15 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
     if (run?.status === "WAITING_INPUT") setInputOpen(true);
   }, [run?.id, run?.status]);
   const waitingPrompts = run?.status === "WAITING_PROMPTS";
+  const isV5 = run?.checkpoint.workflowVersion === 5;
   useEffect(() => {
     if (!loaded || missing) return;
+    const cp=run?.checkpoint as unknown as V5Checkpoint|undefined;
+    if(cp?.productIdentity && !(run?.status==="COMPLETED" && project.sections.some((s: {id:string;imageUrl?:string})=>s.id===editSectionId && s.imageUrl))){router.replace(flowHref(project.id,activeFlowStep(cp)));return;}
     if (waitingPrompts && pageMode === "preview") router.replace(`/projects/${project.id}/prompts`);
     if (!waitingPrompts && pageMode === "prompts") router.replace(`/projects/${project.id}/editor`);
-  }, [loaded, missing, waitingPrompts, pageMode, project.id, router]);
-  const active = !loaded || Boolean(run && (["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS"].includes(run.status) || run.draining));
+  }, [loaded, missing, waitingPrompts, pageMode, project.id, project.sections, editSectionId, router, run]);
+  const active = !loaded || Boolean(run && (["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS", "WAITING_SAMPLE_APPROVAL"].includes(run.status) || run.draining));
   const sections = [...project.sections].sort((a, b) => a.order - b.order) as any[];
   const heroes = sections.filter(s => s.type === "HERO");
   const details = sections.filter(s => s.type !== "HERO");
@@ -117,35 +121,23 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
   const displayProgress = imageDisplayProgress(progress, run?.status === "RUNNING" || run?.draining === true, project.tasks || [], generatingSectionId);
   const generated = progress.filter(i => i.assetId).length;
   const canQueryImage = (sectionId: string) => {
-    const task = run?.checkpoint.requests?.[`GENERATE:${sectionId}`]?.upstreamTask;
-    return Boolean(run?.checkpoint.requests?.[`GENERATE:${sectionId}`]?.resultSource || (task && task.status !== "failed"));
+    const count = progress.find(i=>i.sectionId===sectionId)?.correctionCount || 0;
+    const request = run?.checkpoint.requests?.[`GENERATE:${sectionId}${isV5 ? `:${count}` : ""}`];
+    return Boolean(request?.resultSource || (request?.upstreamTask && request.upstreamTask.status !== "failed"));
   };
   const pendingUpstream = progress.filter(i => !i.assetId && canQueryImage(i.sectionId)).length;
+  const pendingRequests = Object.entries(run?.checkpoint.requests || {}).filter(([key]) => !key.startsWith("IMAGE_REVIEW") && !key.startsWith("SET_REVIEW") && (!key.startsWith("GENERATE:") || progress.some(image => key === `GENERATE:${image.sectionId}${isV5 ? `:${image.correctionCount || 0}` : ""}` && !image.assetId)));
   const uncertain = progress.some(i => !i.assetId && ["uncertain", "generating"].includes(i.state) && !canQueryImage(i.sectionId))
-    || Object.values(run?.checkpoint.requests || {}).some(request => ["uncertain", "running"].includes(request.state) && !request.resultSource && !(request.upstreamTask && request.upstreamTask.status !== "failed"));
-  const reviewAssets = run?.checkpoint.setReviewAssetIds || progress.map(image => image.assetId);
+    || pendingRequests.some(([, request]) => ["uncertain", "running"].includes(request.state) && !request.resultSource && !(request.upstreamTask && request.upstreamTask.status !== "failed"));
   const failedStoryboard = run?.checkpoint.lastError?.stage === "ART_DIRECTION" && !!run.checkpoint.plan && !generated;
-  const v4ReviewAssetsMatch = reviewAssets.length === sections.length && sections.every((s, i) => s.currentImageAssetId && s.currentImageAssetId === reviewAssets[i]);
-  const needsPageReview = (run?.checkpoint.workflowVersion === 4 || ((run?.checkpoint.plan as { version?: number } | undefined)?.version || 0) >= 2) && (!run?.checkpoint.setReview || (run?.checkpoint.workflowVersion === 4 && !v4ReviewAssetsMatch));
-  const pendingWork = needsPageReview || !progress.length || progress.some(i => !i.assetId || i.state !== "checked" || (run?.checkpoint.workflowVersion !== 4 && i.check?.passed === false && i.correctionCount < 1));
-  const reviewOnly = run?.status === "PARTIAL" && !pendingWork;
-  const showProgress = Boolean(run && run.status !== "COMPLETED" && !reviewOnly);
+  const pendingWork = !progress.length || progress.some(i => !i.assetId);
+  const showProgress = Boolean(run && run.status !== "COMPLETED");
   const supplementalQuestions = normalizeSupplementalQuestions(run?.checkpoint.questions);
-  const gate = run?.checkpoint.firstHeroGate;
-  const gateNeedsEdit = gate?.passed === false && gate.assetId && gate.assetId === heroes[0]?.currentImageAssetId && !uncertain;
   const blockedSingle = (run?.checkpoint.creativeVersion || 0) >= 2 && !section?.imageUrl && !run?.checkpoint.artDirection;
-  const pageReview = run?.checkpoint.setReview;
-  const legacyPageReviewCurrent = pageReview && Array.isArray((pageReview as any).assetIds)
-    && (pageReview as any).assetIds.length === sections.length
-    && (pageReview as any).assetIds.every((id: string, i: number) => id === sections[i]?.currentImageAssetId);
-  const v4PageReviewCurrent = v4ReviewAssetsMatch && pageReview && Array.isArray((pageReview as any).issues)
-    && (pageReview as any).issues.every((issue: any) => Array.isArray(issue?.sectionIndexes));
-  const pageReviewCurrent = Boolean(legacyPageReviewCurrent || v4PageReviewCurrent);
   const config = project.modelSnapshot?.previewConfig || {};
   const totalImages = progress.length || (run?.input?.heroCount ?? config.heroImageCount ?? 4) + (run?.input?.detailCount ?? config.detailSectionCount ?? 6);
   const availableImages = sections.filter(s => s.imageUrl).length;
-  const selectedReview = section && imageReview(section, progress);
-  const completeDetails = details.length > 0 && details.every(s => s.imageUrl) && details.length >= (config.detailSectionCount ?? details.length);
+  const completeDetails = details.length > 0 && details.every(s => s.imageUrl) && details.length >= (run?.input?.detailCount ?? config.detailSectionCount ?? details.length);
   async function act(fn: () => Promise<unknown>) {
     if (locked.current) return false;
     locked.current = true; setBusy(true);
@@ -228,11 +220,14 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
   if (pageMode === "prompts") return <div className="mx-auto max-w-5xl space-y-6">
     <header><Link className="text-sm text-muted-foreground" href="/history">← 我的作品</Link><h1 className="mt-3 text-2xl font-semibold">{project.name} · 提示词确认</h1><p className="mt-2 text-sm text-muted-foreground">确认逐页提示词 → 生成图片 → 最终预览与下载</p></header>
     {connectionError && <p role="alert" className="text-sm text-amber-700">{connectionError}</p>}
-    {waitingPrompts && run?.checkpoint.promptReview ? <PromptReviewPanel key={run.id} review={run.checkpoint.promptReview} busy={busy} onSubmit={control}/> : <p role="status" className="text-sm text-muted-foreground">{loaded ? "正在进入最终预览…" : "正在读取已保存的提示词…"}</p>}
+    {isV5 && run && <V5WorkflowPanel key={`${run.id}:${run.status}:${(run.checkpoint as unknown as V5Checkpoint).revision}`} checkpoint={run.checkpoint as unknown as V5Checkpoint} status={run.status} sections={sections} busy={busy} onSubmit={control}/>}
+    {waitingPrompts && run?.checkpoint.promptReview ? <PromptReviewPanel key={run.id} review={run.checkpoint.promptReview} busy={busy} localText={isV5} onSubmit={control}/> : <p role="status" className="text-sm text-muted-foreground">{loaded ? "正在进入最终预览…" : "正在读取已保存的提示词…"}</p>}
   </div>;
   if (waitingPrompts) return <p role="status" className="text-sm text-muted-foreground">正在进入独立提示词确认页…</p>;
   if (!loaded) return <p role="status" className="text-sm text-muted-foreground">{connectionError || "正在读取任务进度…"}</p>;
   return <div className="space-y-6">
+    {editSectionId && isV5 && <Link className="text-sm underline" href={flowHref(project.id,"results")}>← 返回整套预览</Link>}
+    {isV5 && run && !editSectionId && <V5WorkflowPanel key={`${run.id}:${run.status}:${(run.checkpoint as unknown as V5Checkpoint).revision}`} checkpoint={run.checkpoint as unknown as V5Checkpoint} status={run.status} sections={sections} busy={busy} onSubmit={control}/>}
     <header className="flex flex-wrap items-start justify-between gap-4"><div><Link className="text-sm text-muted-foreground" href="/history">← 我的作品</Link><h1 className="mt-3 text-2xl font-semibold">{project.name}</h1><p className="mt-2 text-sm text-muted-foreground">整套商品图 · 预览、修改与下载</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || !availableImages} onClick={() => downloadOutput("images")}><Download className="mr-2 h-4 w-4"/>分图 ZIP{availableImages ? `（${availableImages}）` : ""}</Button><Button disabled={!completeDetails || busy || Boolean(active)} onClick={() => downloadOutput("long-image")}>下载详情长图</Button></div></header>
     {downloadLink && <p role="status" className="text-sm text-muted-foreground">文件已准备好。如未自动下载，<a href={downloadLink.url} download={downloadLink.name} className="text-foreground underline underline-offset-4">点击保存 {downloadLink.name}</a>。</p>}
     {showProgress && run && <section aria-label="任务进度" className="space-y-2" aria-live="polite">
@@ -257,8 +252,6 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
         <h2 className="font-medium">修改图片</h2><p className="text-sm text-muted-foreground">选择图片，描述想调整的内容。</p>
         <Select aria-label="选择图片" className="h-11 " value={selected} onValueChange={value => setSelected(value)}>{sections.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</Select>
         {section?.imageUrl && <button type="button" aria-label="放大当前图片" onClick={() => openImage(section.id)} className="relative block w-full overflow-hidden rounded-xl border bg-muted/20"><img className="h-44 w-full object-contain" src={section.imageUrl} alt={section.title}/>{displayProgress.find(image => image.sectionId === section.id)?.state === "generating" && <ImageGenerationLoading overlay label="正在更新图片"/>}<span className="absolute bottom-2 right-2 rounded-md bg-background/90 p-1.5"><Expand size={16}/></span></button>}
-        {selectedReview?.passed === false && <p className="text-sm text-amber-700 dark:text-amber-400">需检查：{selectedReview.issues.join("；") || "请人工核对"}</p>}
-        {section?.imageUrl && !selectedReview && <p className="text-xs text-muted-foreground">此版本暂无模型检查记录，请核对原图。</p>}
         <Textarea aria-label="图片修改要求" value={instruction} onChange={e => setInstruction(e.target.value)} placeholder="例如：保留商品，把背景改为暖白色，标题缩短…" rows={4}/>
         {progress.find(i => i.sectionId === selected)?.error && <p className="text-xs text-amber-700 dark:text-amber-400">{progress.find(i => i.sectionId === selected)?.error}</p>}
         <Button className="w-full" disabled={busy || Boolean(active) || !section?.imageUrl || !instruction.trim()} onClick={() => start("edit")}>按要求修改</Button>
@@ -266,32 +259,27 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
         {section?.imageUrl && <a href={section.imageUrl} download className="block text-center text-sm underline">下载当前图片</a>}
         {section?.versions?.length > 0 && <details><summary className="cursor-pointer text-sm">历史版本（{section.versions.length}）</summary><div className="mt-3 space-y-2">{section.versions.map((v: any) => <Button key={v.id} variant="outline" className="w-full" disabled={busy || Boolean(active) || v.isActive} onClick={() => act(() => fetch(`${base}/sections/${section.id}/versions/${v.id}/activate`, { method: "PATCH" }).then(read))}>版本 {v.versionNumber}{v.isActive ? " · 当前" : " · 切换"}</Button>)}</div></details>}
         <details className="border-t pt-4"><summary className="cursor-pointer text-sm">更多操作</summary><div className="mt-4 space-y-3"><label className="block text-sm">整页翻译<Select className="mt-2" value={language} onValueChange={value => setLanguage(value)}>{contentLanguageOptions.map(l => <option key={l} value={l}>{contentLanguageLabels[l]}</option>)}</Select></label><Button variant="outline" className="w-full" disabled={busy || Boolean(active) || !sections.length || sections.some(s => !s.imageUrl)} onClick={() => start("translate")}>翻译整套图片</Button><a className="block text-sm underline" href={`${base}/export/json`}>导出项目 JSON</a><Link className="block text-sm underline" href="/settings/providers">AI 配置</Link></div></details>
-        <p className="text-xs leading-5 text-muted-foreground">自动检查不能保证消除所有错字或商品失真，发布前请核对。</p>
+        <p className="text-xs leading-5 text-muted-foreground">生成完成后可逐张预览、修改和下载。</p>
       </section>
       <DetailTaskTiming run={run} sections={sections}/>
       </aside>
     </div>
     {!completeDetails && details.length > 0 && <p className="text-xs text-muted-foreground">详情图尚未补齐，完整长图暂不可导出；已有图片可下载分图 ZIP。</p>}
     {connectionError && <p role="alert" className="rounded-xl border border-amber-300 p-4 text-sm">暂时无法刷新进度：{connectionError}。正在重连，后台任务不受页面刷新影响。</p>}
-    {run ? <section aria-label="设计检查" className="space-y-4 rounded-2xl border bg-muted/30 p-5" aria-live="polite">
+    {run ? <section aria-label="生成任务" className="space-y-4 rounded-2xl border bg-muted/30 p-5" aria-live="polite">
       {!!run.checkpoint.contentWarnings?.length && <details className="text-sm text-muted-foreground"><summary className="cursor-pointer">内容整理提示 · 不影响生成</summary><ul className="mt-2 list-disc space-y-1 pl-4">{run.checkpoint.contentWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-medium">设计检查</h2><p className="mt-1 text-sm text-muted-foreground">{reviewOnly ? "图片已生成，部分需检查" : workflowStageLabels[run.stage] || run.stage}</p></div>{active && <Button variant="outline" disabled={busy} onClick={() => control("cancel")}>停止任务</Button>}</div>
-    {pageReviewCurrent && pageReview && pageReview.passed === false && <div role="status" className="rounded-xl border border-amber-300/60 bg-amber-50/50 p-4 text-sm text-amber-800 dark:bg-amber-950/20 dark:text-amber-300"><p className="font-medium">整套设计需检查</p><ul className="mt-2 list-disc space-y-1 pl-4">{pageReview.issues.length ? pageReview.issues.map((issue, i) => <li key={i}>{issue.message}</li>) : <li>整套视觉检查未通过，请核对页面后修改。</li>}</ul></div>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-medium">生成任务</h2><p className="mt-1 text-sm text-muted-foreground">{workflowStageLabels[run.stage] || run.stage}</p></div>{active && <Button variant="outline" disabled={busy} onClick={() => control("cancel")}>停止任务</Button>}</div>
       {run.error && <p className="text-sm text-amber-700 dark:text-amber-400">{run.error}</p>}
       {(run.checkpoint as RunCheckpoint & { lastError?: { message?: string } }).lastError?.message && (run.checkpoint as RunCheckpoint & { lastError?: { message?: string } }).lastError?.message !== run.error && <p className="text-sm text-amber-700 dark:text-amber-400">{(run.checkpoint as RunCheckpoint & { lastError?: { message?: string } }).lastError?.message}</p>}
-      {!!Object.keys(run.checkpoint.reviewErrors || {}).length && <p className="text-sm text-amber-700 dark:text-amber-400">{Object.keys(run.checkpoint.reviewErrors || {}).length} 张图片的质量检查暂未完成，图片已保存；继续任务可补做检查。</p>}
       {!!run.checkpoint.planningReview?.issues.length && <details open className="text-sm"><summary className="cursor-pointer">内容方案检查 · 草稿已保留</summary><ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">{run.checkpoint.planningReview.issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul></details>}
-      {!!run.checkpoint.designReview?.issues.length && <details className="text-sm"><summary className="cursor-pointer">设计检查说明 · 方案与图片位置均保留</summary><ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">{run.checkpoint.designReview.issues.map((issue, i) => <li key={i}>{issue.resolved ? "已局部修正：" : "待检查："}{designIssueLabel(issue.message)}</li>)}</ul></details>}
-      {gateNeedsEdit && <div className="text-sm"><p>首图需检查，其余图片可继续生成。可单独修改首图或切换版本，已完成图片会保留。</p><Button variant="outline" size="sm" className="mt-2" onClick={() => setSelected(gate.sectionId)}>选中首图调整</Button><ul className="mt-2 list-disc pl-4 text-muted-foreground">{progress[0]?.check?.issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul></div>}
-      {run.status === "CANCELED" && <p className="text-sm text-muted-foreground">{run.draining ? "已停止安排后续请求，正在等待已发出的请求结束并保存结果；收尾完成后可继续。" : "任务已停止，已完成的图片和检查结果均已保留。"}</p>}
-      {run.checkpoint.workflowVersion === 4 && needsPageReview && generated > 0 && !active && <p className="text-sm text-amber-700 dark:text-amber-400">整套质量检查尚未完成，不代表检查通过。继续任务会保留现有图片；结果不确定的请求默认跳过。</p>}
+      {run.status === "CANCELED" && <p className="text-sm text-muted-foreground">{run.draining ? "已停止安排后续请求，正在等待已发出的请求结束并保存结果；收尾完成后可继续。" : "任务已停止，已完成的图片均已保留。"}</p>}
       {["INTERRUPTED", "PARTIAL", "FAILED", "CANCELED"].includes(run.status) && <div className="space-y-3">
         {pendingUpstream > 0 && <div className="space-y-2"><p className="text-sm text-muted-foreground">{pendingUpstream} 张图片已有任务编号或结果地址，可单独恢复，不重新生图、不调用质量检查模型。</p><Button variant="outline" disabled={busy || run.draining} onClick={() => control("resume", { recoverImagesOnly: true })}>仅恢复已有图片（查询 / 下载）</Button></div>}
-        {Object.entries(run.checkpoint.requests || {}).filter(([, request]) => request.state === "uncertain").map(([key, request]) => <p key={key} className="text-sm text-amber-700">{key.startsWith("GENERATE:") ? sections.find(section => key === `GENERATE:${section.id}`)?.title || "图片" : workflowStageLabels[key] || key}：{request.failureCode === "IMAGE_DOWNLOAD_FAILED" || request.resultSource ? "图片下载失败，结果地址已保存。可仅恢复已有图片。" : request.failureCode === "IMAGE_RESULT_QUERY_FAILED" || request.upstreamTask && request.upstreamTask.status !== "failed" ? "结果查询未完成。可仅查询原任务，不重新生图。" : `模型请求未完成。${request.error || "结果暂未确认，请核对调用记录后再决定是否授权重试。"}`}</p>)}
+        {pendingRequests.filter(([, request]) => request.state === "uncertain").map(([key, request]) => <p key={key} className="text-sm text-amber-700">{key.startsWith("GENERATE:") ? sections.find(section => key === `GENERATE:${section.id}`)?.title || "图片" : workflowStageLabels[key] || key}：{request.failureCode === "IMAGE_DOWNLOAD_FAILED" || request.resultSource ? "图片下载失败，结果地址已保存。可仅恢复已有图片。" : request.failureCode === "IMAGE_RESULT_QUERY_FAILED" || request.upstreamTask && request.upstreamTask.status !== "failed" ? "结果查询未完成。可仅查询原任务，不重新生图。" : `模型请求未完成。${request.error || "结果暂未确认，请核对调用记录后再决定是否授权重试。"}`}</p>)}
         {failedStoryboard ? <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={retryArtDirection} onChange={e => setRetryArtDirection(e.target.checked)}/>仅重新请求失败的视觉分镜，可能再次计费。保留已完成规划，完成后等待确认逐页提示词。</label> : uncertain && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={retryUncertain} onChange={e => setRetryUncertain(e.target.checked)}/>重试结果不确定的请求，可能产生额外费用</label>}
-        {reviewOnly ? <p className="text-sm text-amber-700 dark:text-amber-400">图片已生成，检查结果仅作提示。请选中标记为需检查的图片核对或修改；已有图片和完整长图仍可下载。</p> : <Button disabled={busy || run.draining || (failedStoryboard && !retryArtDirection)} onClick={() => control("resume", failedStoryboard ? { retryArtDirection } : { retryUncertain })}>{run.draining ? "等待请求收尾" : failedStoryboard ? "仅重试视觉分镜" : uncertain && !retryUncertain ? "继续其余任务（跳过不确定请求）" : "继续未完成部分"}</Button>}
+        {!pendingWork ? <p className="text-sm text-muted-foreground">图片已全部生成，可预览、修改或下载。</p> : <Button disabled={busy || run.draining || (failedStoryboard && !retryArtDirection)} onClick={() => control("resume", failedStoryboard ? { retryArtDirection } : { retryUncertain })}>{run.draining ? "等待请求收尾" : failedStoryboard ? "仅重试视觉分镜" : uncertain && !retryUncertain ? "继续其余任务（跳过不确定请求）" : generated > 0 ? "补全未生成图片" : "继续未完成部分"}</Button>}
       </div>}
-          {run.status === "WAITING_INPUT" && <SupplementalInfoDialog
+          {!isV5 && run.status === "WAITING_INPUT" && <SupplementalInfoDialog
             key={`${run.id}:${supplementalQuestionSetId(supplementalQuestions)}`}
             open={inputOpen} onOpenChange={setInputOpen} questions={supplementalQuestions} busy={busy}
             questionIssue={run.checkpoint.supplementalQuestionIssue} onPrepareSuggestions={() => control("suggestions")}
@@ -304,9 +292,8 @@ export function DetailWorkspace({ initialProject, pageMode = "preview" }: { init
 
 function ImageCard({ section, progress, selected, onSelect }: { section: any; progress: RunCheckpoint["images"]; selected: string; onSelect: (id: string) => void }) {
   const p = progress.find(i => i.sectionId === section.id);
-  const review = imageReview(section, progress);
   return <button type="button" onClick={() => onSelect(section.id)} className={`block w-full overflow-hidden rounded-xl border text-left ${selected === section.id ? "ring-2 ring-slate-500" : ""}`}>
     <ProductImage section={section} progress={progress} square={section.type === "HERO"}/>
-    <div className="bg-background p-3 text-sm"><span>{section.title}</span>{review && !review.passed && <p className="mt-1 text-amber-700 dark:text-amber-400">需检查：{review.issues.join("；") || "请人工核对"}</p>}{p?.error && <p className="mt-1 text-amber-700 dark:text-amber-400">{p.error}</p>}</div>
+    <div className="bg-background p-3 text-sm"><span>{section.title}</span>{p?.error && <p className="mt-1 text-amber-700 dark:text-amber-400">{p.error}</p>}</div>
   </button>;
 }

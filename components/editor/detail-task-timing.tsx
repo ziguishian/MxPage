@@ -18,7 +18,6 @@ export function DetailTaskTiming({ run, sections }: { run: DetailTimingRun | nul
   const rows = run ? detailTimingRows(run, sections, now) : [];
   const textRows = rows.filter(row => row.group === "text");
   const imageRows = rows.filter(row => row.group === "image");
-  const reviewRows = rows.filter(row => row.group === "review");
   return <section aria-label="任务耗时" className="min-w-0 space-y-4 rounded-2xl border p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="flex items-center gap-2 font-medium"><Clock3 size={16} aria-hidden="true"/>任务耗时</h2>
@@ -27,10 +26,6 @@ export function DetailTaskTiming({ run, sections }: { run: DetailTimingRun | nul
     {!run ? <p className="text-xs text-muted-foreground">任务开始后显示文本与每张图片的处理耗时。</p> : <>
       <TimingGroup title="文本处理" rows={textRows}/>
       <TimingGroup title={`图片生成 · ${imageRows.length} 张`} rows={imageRows}/>
-      <details className="border-t pt-3">
-        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">质量检查耗时</summary>
-        <dl className="mt-3 space-y-3">{reviewRows.map(row => <TimingRow key={row.key} row={row}/>)}</dl>
-      </details>
       <p className="text-[11px] leading-5 text-muted-foreground">分项为各步骤累计处理时间，图片并行生成时不能直接相加。历史明细优先取自已有请求记录，缺失项显示“未记录”。</p>
     </>}
   </section>;

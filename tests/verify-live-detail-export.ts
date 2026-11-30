@@ -63,7 +63,11 @@ async function main() {
     longImage: { width: longMetadata.width, height: longMetadata.height },
     zipEntries: entries.size, currentVersionsMatch: true, zipAndLongMatch: true,
     totalVersions: project.sections.reduce((total: number, section: any) => total + section.versions.length, 0),
-    corrections: run.checkpoint.images.map((i: any) => ({ title: i.title, correctionCount: i.correctionCount, check: i.check })),
+    corrections: run.checkpoint.images.map((i: any) => {
+      const current = project.sections.find((s: any) => s.id === i.sectionId);
+      const reviewIsCurrent = Boolean(current && current.currentImageAssetId === i.assetId);
+      return { title: i.title, correctionCount: i.correctionCount, reviewIsCurrent, check: reviewIsCurrent ? i.check : null };
+    }),
   };
   await writeFile(path.join(output, "charger-detail.png"), long);
   await writeFile(path.join(output, "charger-images.zip"), zip);

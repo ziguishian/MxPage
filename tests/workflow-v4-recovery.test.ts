@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, beforeEach, test } from "node:test";
+import { after, afterEach, before, beforeEach, test } from "node:test";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -183,6 +183,69 @@ before(async () => {
   };
 });
 beforeEach(() => { calls = []; peak = 0; respond = success; });
+afterEach(() => { assert.equal(count("IMAGE_REVIEW"), 0); assert.equal(count("SET_REVIEW"), 0); });
+for (const withStyle of [false, true]) {
+  test(`commerce selling-point briefs reach planner and director with style=${withStyle}`, async () => {
+    const projectId = await project();
+    await db.project.update({ where: { id: projectId }, data: { name: "香薰蜡烛", description: "香薰蜡烛 candle，花香，大豆蜡，杯沿与蜡面清晰，餐桌摆放。" } });
+    let styleId: string | undefined;
+    if (withStyle) {
+      const asset = await storage.saveUploadAsset({ projectId, type: "REFERENCE", fileName: "style.png", fileBuffer: png, mimeType: "image/png", sortOrder: 1 });
+      styleId = asset.id;
+      await db.productAsset.update({ where: { id: styleId }, data: { metadata: { purpose: "style_reference" } } });
+    }
+    const input = { idempotencyKey: randomUUID(), heroCount: 1, detailCount: 2, mode: "create", quality: "low", ...(withStyle ? { imageSettings: { size: "1024x1536" } } : {}) };
+    const created = await runtime.runWithProviderCredentials(credentials, () => service.createV4DetailRun(projectId, input, credentials));
+    const run = await settled(created!.id, false);
+    assert.equal(run.status, "WAITING_PROMPTS");
+    assert.equal(cpOf(run).promptReview!.pages.length, 3, "Reference's 13–15 screens cannot override the requested count");
+    const planning = calls.find(call => call.kind === "PLAN")!;
+    const direction = calls.find(call => call.kind === "ART_DIRECTION")!;
+    for (const call of [planning, direction]) {
+      assert.match(call.body.messages[0].content, /真实特性 → 适用人群\/使用困扰 → 有依据的买家收益/);
+      assert.match(call.body.messages[0].content, /不得复制参考品牌Logo/);
+      const references = cpOf(run).commerceReferences!;
+      assert.ok(references.cases.length > 0 && references.cases.length <= 3);
+      assert.ok(references.cases.every(item => item.category.includes("蜡烛")));
+      for (const item of references.cases) assert.ok(call.body.messages[0].content.includes(item.id));
+      assert.doesNotMatch(call.body.messages[0].content, /jd-nuts-ingredient-comparison/);
+      assert.match(call.input.imageFormatRules, withStyle ? /1024x1536/ : /HERO实际为1:1；DETAIL实际为3:4/);
+      const blocks = call.body.input?.[0]?.content ?? call.body.messages[1].content;
+      assert.equal(blocks.filter((block: any) => ["image_url", "input_image"].includes(block.type)).length, withStyle ? 2 : 1);
+    }
+    for (const call of [planning, direction]) {
+      assert.match(call.body.messages[0].content, /先创作、后校验/);
+      assert.match(call.body.messages[0].content, /副标题和正文都是可选项/);
+      assert.doesNotMatch(call.body.messages[0].content, /不用只有标题的提纲代替内容|不把完整页面简化成只有标题/);
+      assert.match(call.body.messages[0].content, /某部位的材质不能移植到另一部位/);
+      assert.match(call.body.messages[0].content, /一个完整句子同时说清建议与限定/);
+    }
+    assert.match(planning.body.messages[0].content, /商品事实：…；消费者利益：…；视觉证明：…；本页新增决策价值：…/);
+    assert.match(planning.body.messages[0].content, /各页是否争用同一主信息/);
+    assert.match(planning.body.messages[0].content, /案例驱动规划/);
+    assert.doesNotMatch(planning.body.messages[0].content, /从参考方法反推可执行分镜/);
+    assert.match(direction.body.messages[0].content, /从参考方法反推可执行分镜/);
+    assert.match(planning.body.messages[0].content, /先锁定当前SKU/);
+    assert.match(direction.body.messages[0].content, /京东案例转译示例/);
+    assert.ok(planning.input.evidenceCatalog.every((source: any) => !source.id.startsWith("jd-")), "JD design examples must not become product evidence");
+    assert.ok(planning.input.evidenceCatalog.every((source: any) => !/^cn-|^candle-photo/.test(source.id)), "Design cases cannot become product evidence");
+    assert.match(planning.body.messages[0].content, /内部记录不进入广告/);
+    assert.match(direction.body.messages[0].content, /即使plan.copy混入内部备注，也不要照搬到textBlocks/);
+    assert.match(direction.body.messages[0].content, /包装内容已知但外形未知时用文字清单表达/);
+    assert.match(direction.body.messages[0].content, /每页prompt独立重述/);
+    assert.match(direction.body.messages[0].content, /退回适度放大的局部近景/);
+    assert.match(direction.body.messages[0].content, /禁止补画不可辨认的微孔/);
+    assert.match(direction.body.messages[0].content, /优先expression=photo/);
+    assert.match(direction.body.messages[0].content, /不增加正文补空白/);
+    assert.match(direction.body.messages[0].content, /负向约束并入prompt/);
+    if (withStyle) {
+      assert.match(planning.input.referenceRoles, /其后1张仅为风格参考/);
+      assert.ok(!planning.input.evidenceCatalog.some((source: any) => source.id === styleId), "Style images must not become product evidence");
+    }
+    assert.deepEqual([count("PLAN"), count("ART_DIRECTION"), count("GENERATE")], [1, 1, 0]);
+  });
+}
+
 for (const [heroes, details] of [[0, 1], [3, 3], [4, 6], [10, 20]]) {
   test(`custom storyboard ${heroes}+${details} preserves plan and waits for prompt approval`, async () => {
     const projectId = await project();
@@ -191,8 +254,14 @@ for (const [heroes, details] of [[0, 1], [3, 3], [4, 6], [10, 20]]) {
     const run = await settled(created!.id, false);
     assert.equal(run.status, "WAITING_PROMPTS");
     assert.equal(cpOf(run).artDirection!.sections.length, heroes + details);
+    assert.equal(cpOf(run).pagePatternVersion, "detail-page-patterns-v1");
+    assert.equal(cpOf(run).categoryProfileVersion, "category-page-profiles-v1");
+    assert.equal(cpOf(run).pageSetStrategy?.heroCount, heroes);
+    assert.equal(cpOf(run).pageSetStrategy?.detailCount, details);
+    assert.equal(cpOf(run).pageSetStrategy?.sections.length, heroes + details);
     const call = calls.find(call => call.kind === "ART_DIRECTION")!;
     assert.equal(call.input.expectedSectionCount, heroes + details);
+    assert.equal(call.input.pageSetStrategy.sections.length, heroes + details);
     assert.equal(call.body.response_format.json_schema.schema.properties.sections.minItems, heroes + details);
     assert.equal(call.body.response_format.json_schema.schema.properties.sections.maxItems, heroes + details);
     assert.equal(count("PLAN"), 1);
@@ -216,6 +285,9 @@ for (const invalid of ["short", "duplicate", "out-of-range", "extra"]) {
     assert.equal(run.status, "FAILED");
     assert.equal(cpOf(run).lastError?.code, "ART_DIRECTION_INVALID");
     const savedPlan = cpOf(run).plan;
+    const savedReferences = cpOf(run).commerceReferences;
+    assert.ok(savedReferences);
+    await db.project.update({ where: { id: fixture.projectId }, data: { description: "每日坚果 配料 营养" } });
     await resume(fixture.projectId, fixture.runId);
     assert.equal(count("ART_DIRECTION"), 1);
     assert.equal(count("PLAN"), 1);
@@ -224,6 +296,7 @@ for (const invalid of ["short", "duplicate", "out-of-range", "extra"]) {
     run = await settled(fixture.runId, false);
     assert.equal(run.status, "WAITING_PROMPTS");
     assert.deepEqual(cpOf(run).plan, savedPlan);
+    assert.deepEqual(cpOf(run).commerceReferences, savedReferences, "Resume must reuse references even if the project brief changed");
     assert.equal(count("PLAN"), 1);
     assert.equal(count("ART_DIRECTION"), 2);
     assert.equal(count("GENERATE"), 0);
@@ -306,8 +379,13 @@ test("new detail tasks save every final prompt and cannot generate before explic
     const asset = await db.productAsset.findFirstOrThrow({ where: { sectionId: page.sectionId, type: "GENERATED" } });
     assert.equal((asset.metadata as { prompt?: string }).prompt, page.prompt);
   }
-  assert.equal(calls.find(call => call.kind === "IMAGE_REVIEW")?.input.approvedPrompt, pages[0].prompt);
-  assert.equal(calls.find(call => call.kind === "SET_REVIEW")?.input.approvedPrompts[0].prompt, pages[0].prompt);
+  await db.project.update({ where: { id: fixture.projectId }, data: { modelSnapshot: { previewConfig: { detailSectionCount: 20 } } } });
+  const { exportLongImage } = await import("../lib/detail-runs/long-image");
+  assert.ok((await exportLongImage(fixture.projectId)).length > 0, "Latest run count overrides stale preview count");
+  const detail = await db.pageSection.findFirstOrThrow({ where: { projectId: fixture.projectId, type: { not: "HERO" } } });
+  await db.pageSection.update({ where: { id: detail.id }, data: { currentImageAssetId: null } });
+  await assert.rejects(exportLongImage(fixture.projectId), /尚未补齐/, "Missing output still prevents a complete long-image export");
+  await db.pageSection.update({ where: { id: detail.id }, data: { currentImageAssetId: detail.currentImageAssetId } });
   const before = calls.length;
   await service.controlV4DetailRun(fixture.projectId, fixture.runId, "confirm-prompts", body, credentials);
   assert.equal(calls.length, before);
@@ -366,7 +444,13 @@ for (const [heroCount, detailCount] of [[3, 0], [0, 1], [0, 4], [1, 0]]) test(`s
   assert.equal(sections.length, heroCount + detailCount);
   assert.equal(sections.filter(section => section.type === "HERO").length, heroCount);
   assert.ok(sections.every(section => section.currentImageAssetId));
-  assert.deepEqual([count("PLAN"), count("ART_DIRECTION"), count("GENERATE"), count("IMAGE_REVIEW"), count("SET_REVIEW")], [1, 1, heroCount + detailCount, heroCount + detailCount, 1]);
+  for (const section of sections) {
+    const versions = await db.sectionVersion.findMany({ where: { sectionId: section.id } });
+    assert.equal(versions.length, 1, "Initial V4 images must be available in version history");
+    assert.equal(versions[0].imageAssetId, section.currentImageAssetId);
+    assert.equal(versions[0].isActive, true);
+  }
+  assert.deepEqual([count("PLAN"), count("ART_DIRECTION"), count("GENERATE"), count("IMAGE_REVIEW"), count("SET_REVIEW")], [1, 1, heroCount + detailCount, 0, 0]);
   assert.deepEqual(cpOf(completed).contentWarnings, []);
   assert.equal(calls.find(call => call.kind === "PLAN")?.input.requestedHeroCount, heroCount);
   assert.equal(calls.find(call => call.kind === "PLAN")?.input.requestedDetailCount, detailCount);
@@ -430,19 +514,13 @@ test("XHS defaults and count bounds are resolved locally before model calls", as
   assert.equal(await db.detailRun.count({ where: { projectId: p.id } }), 0);
 });
 
-test("empty single, batch, planner and Agent requests are rejected before dispatch", async () => {
+test("empty single, batch and planner requests are rejected before dispatch", async () => {
   const projectId = await project();
   const input = { idempotencyKey: randomUUID(), heroCount: 0, detailCount: 0 };
   await assert.rejects(service.createV4DetailRun(projectId, input, credentials), /不能同时为 0/);
   const { startBatch, batchInputSchema } = await import("../lib/detail-runs/batch");
   await assert.rejects(startBatch({ id: randomUUID(), projectIds: [projectId], options: { heroCount: 0, detailCount: 0 } }, credentials), /不能同时为 0/);
   assert.equal(batchInputSchema.safeParse({ id: randomUUID(), projectIds: [projectId], options: { heroCount: 0, detailCount: 1 } }).success, true);
-  const { workspaceTools } = await import("../lib/agent/tools");
-  const tool = workspaceTools().find(tool => tool.name === "create_detail_page")!;
-  const toolInput = { projectId, mode: "create", instruction: "", heroCount: 0, detailCount: 0 };
-  assert.equal((tool.schema as any).safeParse(toolInput).success, false);
-  assert.equal((tool.schema as any).safeParse({ ...toolInput, detailCount: 1 }).success, true);
-  await assert.rejects(tool.invoke(toolInput));
   const { POST } = await import("../app/api/projects/[id]/plan-sections/route");
   const { NextRequest } = await import("next/server");
   const response = await POST(new NextRequest("http://localhost/api/projects/test/plan-sections", { method: "POST", body: JSON.stringify({ previewConfig: { heroImageCount: 0, detailSectionCount: 0, imageAspectRatio: "3:4", contentLanguage: "zh-CN" } }) }), { params: { id: projectId } });
@@ -470,7 +548,7 @@ test("saved count patches preserve zeros and cannot jointly clear all output", a
   assert.equal(calls.length, 0);
 });
 
-test("new V4 run sends one plan, storyboard, generation/review per image and set review; completed resume is a no-op", async t => {
+test("new V4 run generates each image once without quality reviews; completed resume is a no-op", async t => {
   const deadlines = new WeakMap<AbortSignal, number>();
   const timeout = AbortSignal.timeout.bind(AbortSignal);
   t.mock.method(AbortSignal, "timeout", (ms: number) => { const signal = timeout(ms); deadlines.set(signal, ms); return signal; });
@@ -485,12 +563,12 @@ test("new V4 run sends one plan, storyboard, generation/review per image and set
   const { projectId, runId, input } = await start();
   const run = await settled(runId);
   assert.equal(run.status, "COMPLETED"); assert.equal(cpOf(run).workflowVersion, 4);
-  assert.deepEqual([count("PLAN"), count("ART_DIRECTION"), count("GENERATE"), count("IMAGE_REVIEW"), count("SET_REVIEW")], [1, 1, 7, 7, 1]);
+  assert.deepEqual([count("PLAN"), count("ART_DIRECTION"), count("GENERATE"), count("IMAGE_REVIEW"), count("SET_REVIEW")], [1, 1, 7, 0, 0]);
   assert.equal(peak, 2); assert.equal(calls.find(call => call.kind === "GENERATE")?.index, 0);
-  assert.ok(cpOf(run).images.every(image => image.assetId && image.state === "checked"));
+  assert.ok(cpOf(run).images.every(image => image.assetId && image.state === "generated"));
   assert.ok(cpOf(run).taskTiming?.finishedAt, "Completed timing is persisted with the checkpoint");
   const requestTimings = cpOf(run).requestTimings!;
-  assert.equal(Object.keys(requestTimings).length, 17, "Text, seven image generations/reviews and set review each have independent timing");
+  assert.equal(Object.keys(requestTimings).length, 9, "Two text stages and seven image generations have independent timing");
   for (const timing of Object.values(requestTimings)) {
     assert.ok(timing.finishedAt);
     assert.ok(Date.parse(timing.finishedAt) >= Date.parse(timing.startedAt));
@@ -580,7 +658,7 @@ test("coverage inconsistencies on paid images are advisory and never rewrite or 
   assert.deepEqual([count("PLAN"), count("PLAN_CONTENT_REPAIR"), count("ART_DIRECTION"), count("GENERATE")], [0, 0, 0, 0]);
   assert.deepEqual(cpOf(completed).images.map(image => image.assetId), assetIds);
   assert.deepEqual(cpOf(completed).plan!.sections.map(section => section.copy), originalCopy);
-  assert.ok(cpOf(completed).contentWarnings?.some(warning => warning.includes("头图")));
+  assert.deepEqual(cpOf(completed).plan, fixture.checkpoint.plan, "Completed output does not reprocess its historical plan");
 });
 
 test("cosmetic metadata and coverage errors do not cause another model call; parameter loss is repaired locally", async () => {
@@ -666,7 +744,7 @@ test("nonblocking missing dimensions do not rewind existing paid images on resum
   assert.deepEqual(cpOf(run).images.map(image => image.assetId), assetIds);
   assert.equal(count("PLAN"), 0); assert.equal(count("INPUT_SUGGESTIONS"), 0);
   assert.equal(count("ART_DIRECTION"), 0); assert.equal(count("GENERATE"), 0);
-  assert.equal(count("SET_REVIEW"), 1);
+  assert.equal(count("SET_REVIEW"), 0);
 });
 
 async function startQuestionCards() {
@@ -914,14 +992,14 @@ test("resume reuses saved images, section IDs and successful checks; uncertain i
   const run = await resume(projectId, runId);
   assert.equal(run.status, "PARTIAL");
   assert.deepEqual(calls.filter(call => call.kind === "GENERATE").map(call => call.index).sort(), [4, 5, 6]);
-  assert.equal(count("PLAN"), 0); assert.equal(count("ART_DIRECTION"), 0); assert.equal(count("IMAGE_REVIEW"), 3);
+  assert.equal(count("PLAN"), 0); assert.equal(count("ART_DIRECTION"), 0); assert.equal(count("IMAGE_REVIEW"), 0);
   assert.deepEqual(cpOf(run).images.map(image => image.sectionId), beforeIds);
   assert.deepEqual(cpOf(run).images.slice(0, 3).map(image => image.assetId), checkpoint.images.slice(0, 3).map(image => image.assetId));
   const before = calls.length;
   await resume(projectId, runId); assert.equal(calls.length, before);
   const completed = await resume(projectId, runId, true);
   assert.equal(completed.status, "COMPLETED");
-  assert.equal(count("GENERATE"), 4); assert.equal(count("IMAGE_REVIEW"), 4); assert.equal(count("SET_REVIEW"), 1);
+  assert.equal(count("GENERATE"), 4); assert.equal(count("IMAGE_REVIEW"), 0); assert.equal(count("SET_REVIEW"), 0);
   assert.equal(await db.pageSection.count({ where: { projectId } }), 7);
 });
 
@@ -1049,67 +1127,42 @@ test("cancel during planning preserves its eventual result without starting art 
   assert.equal(resumed.status, "COMPLETED"); assert.equal(count("PLAN"), 1);
 });
 
-test("review failure marks PARTIAL and never generates a replacement automatically", async () => {
-  const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6] });
-  respond = async call => call.kind === "IMAGE_REVIEW" ? completion({ passed: false, issues: [{ kind: "copy", severity: "error", message: "Unreadable text" }] }) : success(call);
-  const run = await resume(fixture.projectId, fixture.runId);
-  assert.equal(run.status, "PARTIAL"); assert.equal(count("GENERATE"), 0); assert.equal(count("IMAGE_REVIEW"), 7);
-  const before = calls.length;
-  await resume(fixture.projectId, fixture.runId, true);
-  assert.equal(calls.length, before, "A review finding is not permission for regeneration or another review");
-});
-
 for (const phase of ["IMAGE_REVIEW", "SET_REVIEW"] as const) {
-  test(`${phase} timeout remains incomplete, is not silently retried, and explicit retry only repeats that check`, async () => {
-    const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6], checked: phase === "SET_REVIEW" });
-    let failed = false;
-    respond = async call => { if (call.kind === phase && !failed) { failed = true; return Response.json({ error: { message: "Timed out" } }, { status: 504 }); } return success(call); };
-    const run = await resume(fixture.projectId, fixture.runId);
-    assert.equal(run.status, "PARTIAL"); assert.equal(count("GENERATE"), 0); assert.match(run.stage, /检查未完成/);
-    const before = calls.length;
-    await resume(fixture.projectId, fixture.runId); assert.equal(calls.length, before);
-    respond = success;
+  test(`historical ${phase} failure completes locally and keeps existing images`, async () => {
+    const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6], stage: phase });
+    fixture.checkpoint.lastError = { stage: phase, code: "TIMEOUT", message: "Old review timed out", retryable: false };
+    fixture.checkpoint.requests![`${phase}:0`] = { state: "uncertain", requestId: "old-review" };
+    fixture.checkpoint.images[0].check = { passed: false, issues: [{ kind: "copy", severity: "error", message: "Old quality warning" }] };
+    await saveCheckpoint(fixture.runId, fixture.checkpoint);
+    await db.detailRun.update({ where: { id: fixture.runId }, data: { error: "Old review timed out" } });
+    const visible = await service.getV4DetailRun(fixture.projectId, fixture.runId);
+    assert.equal(visible?.status, "COMPLETED"); assert.equal(visible?.error, null);
+    assert.equal(cpOf(visible!).lastError, undefined);
     const result = await resume(fixture.projectId, fixture.runId, true);
-    assert.equal(result.status, "COMPLETED"); assert.equal(calls.length, before + 1);
-    assert.equal(count("GENERATE"), 0);
+    assert.equal(result.status, "COMPLETED"); assert.equal(calls.length, 0);
+    assert.deepEqual(cpOf(result).images, fixture.checkpoint.images, "Keep historical results without fabricating a passed check");
   });
 }
 
-test("sets larger than twelve are fully checked in overlapping groups and completed groups are reused", async () => {
-  const fixture = await seed({ total: 15, generated: Array.from({ length: 15 }, (_, i) => i), checked: true });
-  respond = async call => call.kind === "SET_REVIEW" && call.input.imageOrder[0].sectionIndex === 11 ? Response.json({ error: { message: "timeout" } }, { status: 504 }) : success(call);
-  const partial = await resume(fixture.projectId, fixture.runId);
-  assert.equal(partial.status, "PARTIAL"); assert.equal(cpOf(partial).setReview, undefined);
-  const groups = calls.filter(call => call.kind === "SET_REVIEW").map(call => call.input.imageOrder.map((image: any) => image.sectionIndex));
-  assert.deepEqual(groups, [Array.from({ length: 12 }, (_, i) => i), [11, 12, 13, 14]]);
-  await resume(fixture.projectId, fixture.runId); assert.equal(count("SET_REVIEW"), 2);
-  respond = success;
-  const completed = await resume(fixture.projectId, fixture.runId, true);
-  assert.equal(completed.status, "COMPLETED"); assert.equal(count("SET_REVIEW"), 3); assert.equal(count("GENERATE"), 0);
+test("large sets complete without review groups and only generate missing pages", async () => {
+  const fixture = await seed({ total: 15, generated: Array.from({ length: 13 }, (_, i) => i) });
+  const saved = fixture.checkpoint.images.slice(0, 13).map(image => image.assetId);
+  const result = await resume(fixture.projectId, fixture.runId);
+  assert.equal(result.status, "COMPLETED");
+  assert.deepEqual(calls.map(call => call.index).sort(), [13, 14]);
+  assert.deepEqual(cpOf(result).images.slice(0, 13).map(image => image.assetId), saved);
+  assert.equal(cpOf(result).setReview, undefined);
 });
 
-test("successful review recovery clears stale timeout errors even when image quality remains PARTIAL", async () => {
-  const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6] });
-  respond = async call => call.kind === "IMAGE_REVIEW"
-    ? completion({ passed: false, issues: [{ kind: "copy", severity: "error", message: "Check product details" }] })
-    : call.kind === "SET_REVIEW" ? Response.json({ error: { message: "Timed out" } }, { status: 504 }) : success(call);
-  const pending = await resume(fixture.projectId, fixture.runId);
-  assert.match(pending.error || "", /超时/);
-  const before = calls.length;
-  respond = success;
-  const recovered = await resume(fixture.projectId, fixture.runId, true);
-  assert.equal(recovered.status, "PARTIAL");
-  assert.equal(recovered.error, null); assert.equal(cpOf(recovered).lastError, undefined);
-  assert.equal(calls.length, before + 1); assert.equal(count("GENERATE"), 0);
-  assert.equal(cpOf(recovered).setReview?.passed, true);
-  assert.equal(cpOf(recovered).images[0].check?.passed, false);
-
-  // Existing saved runs can contain the old error; reading them must not call the provider.
-  const checkpoint = { ...cpOf(recovered), lastError: cpOf(pending).lastError };
-  await db.detailRun.update({ where: { id: fixture.runId }, data: { checkpoint: JSON.parse(JSON.stringify(checkpoint)), error: pending.error } });
-  const displayed = await service.getV4DetailRun(fixture.projectId, fixture.runId);
-  assert.equal(displayed?.error, null); assert.equal(cpOf(displayed!).lastError, undefined);
-  assert.equal(displayed?.status, "PARTIAL"); assert.equal(calls.length, before + 1);
+test("old review failures do not authorize new checks while filling one missing image", async () => {
+  const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5] });
+  fixture.checkpoint.lastError = { stage: "SET_REVIEW", code: "TIMEOUT", message: "Old review timed out", retryable: false };
+  fixture.checkpoint.requests!["SET_REVIEW:0"] = { state: "uncertain", requestId: "old-review" };
+  await saveCheckpoint(fixture.runId, fixture.checkpoint);
+  const result = await resume(fixture.projectId, fixture.runId, true);
+  assert.equal(result.status, "COMPLETED"); assert.equal(result.error, null);
+  assert.equal(cpOf(result).lastError, undefined);
+  assert.deepEqual(calls.map(call => [call.kind, call.index]), [["GENERATE", 6]]);
 });
 
 test("simultaneous resume requests share one worker and never duplicate image dispatch", async () => {
@@ -1177,28 +1230,27 @@ test("expired execution becomes interrupted and old workflow records cannot ente
   assert.equal(calls.length, 0);
 });
 
-test("changing the selected image invalidates completed quality status without another provider request", async () => {
+test("changing the selected image preserves generation completion without another request", async () => {
   const { projectId, runId } = await start();
   const run = await settled(runId);
   const image = cpOf(run).images[0];
   const replacement = await storage.saveGeneratedImage({ projectId, sectionId: image.sectionId, prompt: "Manual replacement", source: { b64Json: png.toString("base64") } });
   await db.pageSection.update({ where: { id: image.sectionId }, data: { currentImageAssetId: replacement.id } });
   const total = calls.length;
-  assert.equal((await service.getV4DetailRun(projectId, runId))?.status, "PARTIAL");
+  assert.equal((await service.getV4DetailRun(projectId, runId))?.status, "COMPLETED");
   assert.equal(calls.length, total);
 });
 
-test("historical V4 completion without a set review is corrected without sending any requests", async () => {
+test("historical V4 completion without a set review remains complete", async () => {
   const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6], checked: true, status: "COMPLETED", stage: "SET_REVIEW" });
   fixture.checkpoint.lastError = { stage: "SET_REVIEW", code: "TIMEOUT", message: "Old request timed out", retryable: true };
   delete fixture.checkpoint.requests;
   await saveCheckpoint(fixture.runId, fixture.checkpoint);
   const visible = await service.getV4DetailRun(fixture.projectId, fixture.runId);
-  assert.equal(visible?.status, "PARTIAL"); assert.match(visible!.stage, /检查未完成/);
-  await resume(fixture.projectId, fixture.runId);
-  assert.equal(calls.length, 0, "Legacy timeout is not permission to repeat a paid request");
-  const result = await resume(fixture.projectId, fixture.runId, true);
-  assert.equal(result.status, "COMPLETED"); assert.equal(count("SET_REVIEW"), 1); assert.equal(count("GENERATE"), 0);
+  assert.equal(visible?.status, "COMPLETED"); assert.equal(visible?.error, null);
+  assert.equal(cpOf(visible!).lastError, undefined);
+  await resume(fixture.projectId, fixture.runId, true);
+  assert.equal(calls.length, 0);
 });
 
 test("network disconnects and malformed model responses are not automatically repeated", async () => {
@@ -1213,31 +1265,12 @@ test("network disconnects and malformed model responses are not automatically re
   assert.equal(count("GENERATE"), 0);
 });
 
-test("stopping during image review preserves the response and leaves the next check unstarted", async () => {
-  const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6] });
-  const gate = deferred();
-  respond = async call => { if (call.kind === "IMAGE_REVIEW") await gate.promise; return success(call); };
-  await service.controlV4DetailRun(fixture.projectId, fixture.runId, "resume", {}, credentials);
-  await until(() => count("IMAGE_REVIEW") === 1);
-  await service.controlV4DetailRun(fixture.projectId, fixture.runId, "cancel", {}, credentials);
-  gate.resolve();
-  const canceled = await settled(fixture.runId);
-  assert.equal(canceled.status, "CANCELED"); assert.equal(count("IMAGE_REVIEW"), 1); assert.equal(count("SET_REVIEW"), 0);
-  assert.equal(cpOf(canceled).images.filter(image => image.check).length, 1);
-  respond = success;
-  assert.equal((await resume(fixture.projectId, fixture.runId)).status, "COMPLETED");
-  assert.equal(count("IMAGE_REVIEW"), 7); assert.equal(count("GENERATE"), 0);
-});
-
-test("a completed group checkpoint aggregates on resume without another model call", async () => {
-  const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6], checked: true });
-  const assetIds = fixture.checkpoint.images.map(image => image.assetId!);
-  fixture.checkpoint.setReviewGroups = { "SET_REVIEW:0": { assetIds, result: { passed: true, issues: [] } } };
-  fixture.checkpoint.requests!["SET_REVIEW:0"] = { state: "completed", requestId: "saved-review" };
+test("canceled review stage resumes without dispatching any model request", async () => {
+  const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6], status: "CANCELED", stage: "IMAGE_REVIEW" });
+  fixture.checkpoint.requests!["IMAGE_REVIEW:old"] = { state: "uncertain", requestId: "old" };
   await saveCheckpoint(fixture.runId, fixture.checkpoint);
-  const result = await resume(fixture.projectId, fixture.runId);
-  assert.equal(result.status, "COMPLETED"); assert.equal(calls.length, 0);
-  assert.deepEqual(cpOf(result).setReviewAssetIds, assetIds);
+  assert.equal((await resume(fixture.projectId, fixture.runId)).status, "COMPLETED");
+  assert.equal(calls.length, 0);
 });
 
 test("downloading an image result has an abort signal and never falls back to re-generation", async t => {
@@ -1272,13 +1305,13 @@ test("download-only recovery retains URLs on failure and never generates or revi
     return settled(fixture.runId, false);
   };
   let run = await recover();
-  assert.equal(downloads, 1);
+  assert.equal(downloads, 3);
   assert.equal(cpOf(run).requests![key].failureCode, "IMAGE_DOWNLOAD_FAILED");
   assert.ok(cpOf(run).requests![key].resultSource);
   assert.equal(count("GENERATE"), 0);
   fail = false;
   run = await recover();
-  assert.equal(downloads, 2);
+  assert.equal(downloads, 4);
   assert.ok(cpOf(run).images[5].assetId);
   assert.equal(cpOf(run).images[6].assetId, undefined);
   assert.equal(cpOf(run).requests![key].requestId, "original-request");
@@ -1360,17 +1393,15 @@ test("single-attempt image generation never falls back to another endpoint on an
   } finally { globalThis.fetch = mockFetch; }
 });
 
-test("stale group results cannot mark changed images as reviewed after the new check times out", async () => {
+test("historical group results remain archival and never trigger a fresh review", async () => {
   const fixture = await seed({ generated: [0, 1, 2, 3, 4, 5, 6], checked: true });
   fixture.checkpoint.setReviewGroups = { "SET_REVIEW:0": { assetIds: ["superseded-image"], result: { passed: true, issues: [] } } };
   fixture.checkpoint.requests!["SET_REVIEW:0"] = { state: "completed", requestId: "old-review" };
   await saveCheckpoint(fixture.runId, fixture.checkpoint);
-  respond = async () => Response.json({ error: { message: "timeout" } }, { status: 504 });
   const run = await resume(fixture.projectId, fixture.runId);
-  assert.equal(run.status, "PARTIAL"); assert.equal(cpOf(run).setReview, undefined);
-  assert.equal(count("GENERATE"), 0); assert.equal(count("SET_REVIEW"), 1);
-  await resume(fixture.projectId, fixture.runId);
-  assert.equal(count("SET_REVIEW"), 1);
+  assert.equal(run.status, "COMPLETED"); assert.equal(cpOf(run).setReview, undefined);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(cpOf(run).setReviewGroups, fixture.checkpoint.setReviewGroups);
 });
 
 test("existing workflow retains A and chat after settings change; new workflow uses B and Responses for every role", async () => {

@@ -22,6 +22,7 @@ export async function assertNoDetailRun(projectId: string, allowWaiting = false)
   if (translation) throw new Error("图片翻译仍在运行，请停止并等待当前请求结束后再修改。");
   const active = await prisma.detailRun.findFirst({ where: { projectId, OR: [
     { status: "WAITING_PROMPTS" },
+    { status: {in:["WAITING_IDENTITY","WAITING_STRATEGY","WAITING_DESIGN","WAITING_SAMPLE_APPROVAL"]} },
     ...(allowWaiting ? [] : [{ status: "WAITING_INPUT" }]),
     { status: { in: ["PENDING", "RUNNING"] }, leaseUntil: { gt: new Date() } },
     { leaseToken: { not: null }, leaseUntil: { gt: new Date() } },

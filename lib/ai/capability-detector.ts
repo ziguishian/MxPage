@@ -140,6 +140,7 @@ export function normalizeDetectedModels(
   return models.map((model) => {
     const capabilities = detectModelCapabilities(model);
     if (model.imageProtocol) Object.assign(capabilities, { image_gen: true, image_edit: true, __imageProtocolHint: model.imageProtocol });
+    if (model.id === "dall-e-3") capabilities.image_edit = false;
     return {
       modelId: model.id,
       label: model.label ?? model.id,

@@ -1,0 +1,14 @@
+{
+  "head_roles": ["hero", "benefit", "lifestyle", "closeup", "specification", "comparison", "proof", "variants", "package", "conversion"],
+  "detail_roles": ["intro", "mechanism", "exploded_view", "feature", "material", "test", "lifestyle", "comparison", "variant", "accessory", "operation", "care", "dimension", "compatibility", "trust", "package", "service", "conversion"],
+  "count_rules": {
+    "head_3": ["hero", "lifestyle", "specification"],
+    "head_5": ["hero", "benefit", "lifestyle", "specification", "conversion"],
+    "head_7": ["hero", "benefit", "feature", "lifestyle", "closeup", "specification", "conversion"],
+    "head_10": ["hero", "benefit", "benefit", "lifestyle", "closeup", "proof", "specification", "variants", "package", "conversion"],
+    "detail_4": ["intro", "mechanism", "lifestyle", "conversion"],
+    "detail_8": ["intro", "mechanism", "exploded_view", "feature", "test", "lifestyle", "accessory", "conversion"],
+    "detail_12": ["intro", "mechanism", "exploded_view", "feature", "material", "test", "lifestyle", "comparison", "accessory", "operation", "care", "conversion"],
+    "detail_20": ["intro", "mechanism", "exploded_view", "feature", "feature", "feature", "material", "test", "lifestyle", "lifestyle", "lifestyle", "comparison", "variant", "accessory", "operation", "care", "dimension", "compatibility", "trust", "conversion"]
+  }
+}

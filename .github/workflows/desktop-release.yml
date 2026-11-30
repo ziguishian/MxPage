@@ -34,7 +34,6 @@ jobs:
       - run: npx playwright-core install --with-deps chromium
       - run: npm run test:browser
       - run: node tests/browser/regression.cjs --prompt-review-flow
-      - run: npm run test:agent:browser
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -75,7 +74,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run prisma:migrate
-      - run: npm run check:agent-driver
       - run: npm run build:desktop
       - name: Package Windows
         if: runner.os == 'Windows'

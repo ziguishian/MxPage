@@ -5,7 +5,7 @@ import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Download, Expand, ImageOff, Minimize2, X, ZoomIn } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { imageReview, ProductImage, type PreviewSection } from "@/components/editor/product-phone-preview";
+import { ProductImage, type PreviewSection } from "@/components/editor/product-phone-preview";
 import { ImageGenerationLoading } from "@/components/shared/image-generation-loading";
 import type { ImageProgress } from "@/lib/detail-runs/contracts";
 
@@ -34,7 +34,6 @@ export function XiaohongshuGallery({ projectId, sections, progress }: {
   const activeThumbnail = useRef<HTMLButtonElement | null>(null);
   const index = sections.findIndex(section => section.id === selectedId);
   const selected = sections[index];
-  const review = selected ? imageReview(previewSection(selected), progress) : undefined;
   function select(id: string) { setSelectedId(id); setOriginal(false); }
   function move(offset: number) {
     if (sections.length && index >= 0) select(sections[(index + offset + sections.length) % sections.length].id);
@@ -56,7 +55,6 @@ export function XiaohongshuGallery({ projectId, sections, progress }: {
           <span aria-hidden="true" className="absolute bottom-2 right-2 rounded-full bg-black/65 p-2 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Expand size={15}/></span>
         </button>
         <p className="line-clamp-2 text-sm leading-5" title={section.title}>{section.title}</p>
-        {imageReview(previewSection(section), progress)?.passed === false && <p className="text-xs text-amber-700 dark:text-amber-400">需检查</p>}
       </div>)}
     </div>
     <Dialog.Root open={!!selected} onOpenChange={open => { if (!open) setSelectedId(null); }}>
@@ -79,7 +77,6 @@ export function XiaohongshuGallery({ projectId, sections, progress }: {
                 <GalleryImage key={selected.id} section={selected} progress={progress} original={original}/>
               </div>
             </div>
-            {review?.passed === false && <p role="status" className="max-h-20 shrink-0 overflow-y-auto border-t px-4 py-2 text-xs text-amber-700 dark:text-amber-400">本页需检查：{review.issues.join("；") || "请核对图片内容。"}</p>}
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-2 sm:px-5">
               <div className="flex items-center gap-1"><Button variant="ghost" className="h-11 w-11 p-0" disabled={sections.length < 2} aria-label="上一页" onClick={() => move(-1)}><ChevronLeft size={20}/></Button><span className="min-w-12 text-center text-sm tabular-nums" aria-live="polite">{index + 1} / {sections.length}</span><Button variant="ghost" className="h-11 w-11 p-0" disabled={sections.length < 2} aria-label="下一页" onClick={() => move(1)}><ChevronRight size={20}/></Button></div>
               <div className="flex gap-1"><Button variant="ghost" className="h-11 gap-2 px-3" disabled={!selected.imageUrl} onClick={() => setOriginal(!original)}>{original ? <Minimize2 size={16}/> : <ZoomIn size={16}/>}<span>{original ? "适应窗口" : "原始尺寸"}</span></Button>

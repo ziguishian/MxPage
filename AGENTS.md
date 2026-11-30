@@ -8,24 +8,23 @@ Read this file first when working on the repository. Product facts and links are
 - Next.js 14 App Router, React 18, TypeScript, Prisma/SQLite, OpenAI SDK, Electron.
 - Use Node.js 24 and `npm ci`; the lockfile is committed.
 - `npm run prisma:generate`, `npm run prisma:migrate`, `npm run dev` start source development.
-- `npm test` runs isolated model-free tests. `npm run test:detail` covers V4 recovery.
+- `npm test` runs isolated model-free tests. `npm run test:detail` covers V4 and V5 recovery.
 - `npm run typecheck` checks TypeScript. `npm run build:desktop` uses `.next-desktop`.
 - `npm run lint` also rejects switch fallthrough, unreachable code and unused labels;
   it uses the existing TypeScript compiler, not a placeholder or ESLint ruleset.
-- `docs/optimization-acceptance.md` documents query-only image recovery, optional
-  Agent monetary reservations, capability provenance and mock-only acceptance.
+- `docs/optimization-acceptance.md` documents query-only image recovery,
+  capability provenance and historical acceptance.
 - Never run a production build into the `.next` directory while a dev server uses it.
 - `npm run dist:green` builds Windows x64 ZIP; `npm run dist:mac` builds a ZIP on the
   current Mac architecture. Run `npm run smoke:desktop` against unpacked output.
 
 ## Architecture map
 
-- `lib/agent/`, `app/api/agent/`: independent Deep Agents tool loop, approvals, ledger,
-  SQLite checkpoints and SSE. See `docs/agent-workspace.md`. Do not put its loops in V4.
-- `desktop/agent-*.cjs`: private desktop authority and isolated Playwright profile.
-  Keep desktop control default-off until real GUI acceptance passes on each target.
+- The standalone Agent workspace and desktop control were removed. Historical
+  database tables and backups remain readable; do not recreate its routes or loops.
 
 - `lib/detail-runs/service-v4.ts`: deterministic workflow, request ledger, checkpoints.
+- `lib/detail-runs/service-v5.ts`, `v5/`: new commerce workflow, frozen research, sample approval and local text composition. See `docs/detail-experience/v5-workflow.md`.
 - `lib/detail-runs/structured-model.ts`: single structured JSON model requests.
 - `lib/detail-runs/run-lease.ts`: ownership, heartbeat and stop/resume coordination.
 - `lib/detail-runs/content-review-v4.ts`, `typesetting-v4.ts`: local content/line repair.
@@ -38,17 +37,15 @@ Read this file first when working on the repository. Product facts and links are
 
 ## Invariants
 
-1. New detail runs write `workflowVersion: 4`. Earlier workflows are read-only history;
-   never route them into V4 automatically. Do not reintroduce `@openai/agents`, a Runner,
-   tool loops, or implicit model repair/retry loops into V4. The independent `/agent`
-   workspace uses Deep Agents/LangGraph under `lib/agent/`; its approved tool loop
-   must not change V4 recovery, billing or retry semantics.
+1. New commerce create runs write `workflowVersion: 5`; existing V4 runs and standalone edit/translation paths retain V4. Never migrate history automatically. Do not reintroduce `@openai/agents`, a Runner,
+   tool loops, or implicit model repair/retry loops into V4.
 2. Persist the request ID before dispatch. Reuse completed plans, storyboards, assets
-   and reviews on resume. Preserve uncertain requests after timeout/disconnect; do not
+   on resume. Historical reviews are archival only. Preserve uncertain requests after timeout/disconnect; do not
    resend possibly billed requests without the user's explicit retry authorization.
 3. Stop prevents new dispatches; already issued calls drain and retain results. Check
    the current lease before state/asset writes. See `docs/workflow-v4-reliability.md`.
-4. Quality warnings retain generated images and do not trigger paid regeneration.
+4. V4 has no image or set quality-review calls. Completion depends on saved images;
+   resume fills missing images only and never regenerates existing output.
 5. Canonical text is `textBlocks[].text`. Line wrapping is local code. Allow natural
    rephrasing while preserving known specifications, table cells, numbers and units.
    New detail tasks pause at `WAITING_PROMPTS` before image dispatch. Saved/approved
@@ -61,6 +58,21 @@ Read this file first when working on the repository. Product facts and links are
    aliases based on a user's abbreviated model name.
 8. API keys stay in the user's browser/request context. Do not log, commit, or bundle
    keys, `.env`, SQLite databases, uploads, generated projects or usage logs.
+9. V5 sample approval is a separate versioned gate. Ordinary resume cannot approve it.
+   Historical local-composition tasks reuse raw images on local failure. New V5.4
+   image-model tasks render complete image and text together, with no fixed font
+   sizes/coordinates or local text overlays. Keep both render modes explicit.
+   There are no post-generation model reviews. Visual acceptance requires actual samples
+   and user confirmation, never only mock tests. Demo facts cannot become product facts.
+10. New V5.4 tasks expose five pages: upload, facts/supplement, multi-view/prompt
+    preview, one detail style image, final generation/results. Single-view inputs
+    still require an approved card before planning. Originals outrank inferred views.
+    Strategy and art direction run in the background with the full 86-case rules
+    and content requirements. Prompt approval generates one representative DETAIL
+    (or one HERO when there are no details); style approval releases remaining pages.
+    AI supplement suggestions are drafts, never silently accepted facts. Do not guess
+    hidden structure, measurements, claims or accessories. V5.3 tasks retain manual
+    planning gates within the preview page; older checkpoints are not migrated.
 
 ## Testing and Windows edits
 

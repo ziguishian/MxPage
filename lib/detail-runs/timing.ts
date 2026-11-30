@@ -8,6 +8,7 @@ export type DetailTimingRun = {
   id: string; status: string; draining?: boolean; createdAt?: string; updatedAt?: string;
   timingHistory?: TimingHistoryEntry[];
   checkpoint: {
+    workflowVersion?: number; brief?: unknown; strategy?: unknown; directions?: Record<string, unknown>; productIdentity?:{assetId?:string};
     taskTiming?: TaskTiming;
     requestTimings?: Record<string, RequestTiming>;
     requests?: Record<string, { state: string }>;
@@ -40,7 +41,7 @@ export function runTimingHistory(entries: Array<{ projectId: string | null; runI
 
 export function detailTimingRows(run: DetailTimingRun, sections: TimingSection[], now = Date.now()): DetailTimingRow[] {
   const cp = run.checkpoint;
-  const matches = (key: string, candidate: string) => key === candidate || (key === "SET_REVIEW" && candidate.startsWith("SET_REVIEW:"));
+  const matches = (key: string, candidate: string) => key === candidate || (key === "SET_REVIEW" && candidate.startsWith("SET_REVIEW:")) || (cp.workflowVersion === 5 && candidate.startsWith(`${key}:`));
   const hasRecord = (key: string) => Object.keys(cp.requests || {}).some(k => matches(key, k))
     || Object.keys(cp.requestTimings || {}).some(k => matches(key, k)) || run.timingHistory?.some(entry => matches(key, entry.key));
   function row(key: string, label: string, group: DetailTimingRow["group"], completed: boolean, sectionId?: string): DetailTimingRow {
@@ -62,18 +63,19 @@ export function detailTimingRows(run: DetailTimingRun, sections: TimingSection[]
       source: timings.length ? "checkpoint" as const : "monitor" as const,
     } : {}) };
   }
-  const rows: DetailTimingRow[] = [row("PLAN", "商品规划与文案", "text", !!cp.plan)];
+  const rows: DetailTimingRow[] = cp.workflowVersion === 5 ? [row("BRIEF", "商品理解", "text", !!cp.brief), row("STRATEGY", "整套策划", "text", !!cp.strategy)] : [row("PLAN", "商品规划与文案", "text", !!cp.plan)];
+  if(cp.productIdentity)rows.splice(1,0,row("IDENTITY","三视图产品角色卡","image",!!cp.productIdentity.assetId));
   if (hasRecord("INPUT_SUGGESTIONS")) rows.push(row("INPUT_SUGGESTIONS", "补充信息建议", "text", false));
   if (hasRecord("PLAN_CONTENT_REPAIR")) rows.push(row("PLAN_CONTENT_REPAIR", "内容整理", "text", false));
-  rows.push(row("ART_DIRECTION", "视觉分镜与提示词", "text", !!cp.artDirection));
+  rows.push(cp.workflowVersion === 5 ? row("DIRECTION", "逐页美术设计", "text", false) : row("ART_DIRECTION", "视觉分镜与提示词", "text", !!cp.artDirection));
   let heroIndex = 0, detailIndex = 0;
   const images: TimingSection[] = sections.length ? sections : cp.images.map(image => ({ id: image.sectionId, title: image.title, type: "CUSTOM" }));
   for (const section of images) {
     const image = cp.images.find(item => item.sectionId === section.id);
     const label = `${section.type === "HERO" ? `头图 ${++heroIndex}` : `详情 ${++detailIndex}`} · ${section.title}`;
     rows.push(row(`GENERATE:${section.id}`, label, "image", !!image?.assetId || !!section.imageUrl, section.id));
-    rows.push(row(`IMAGE_REVIEW:${section.id}`, label, "review", !!image?.check, section.id));
+    if (cp.workflowVersion !== 5) rows.push(row(`IMAGE_REVIEW:${section.id}`, label, "review", !!image?.check, section.id));
   }
-  rows.push(row("SET_REVIEW", "整套页面检查", "review", !!cp.setReview));
+  if (cp.workflowVersion !== 5) rows.push(row("SET_REVIEW", "整套页面检查", "review", !!cp.setReview));
   return rows;
 }

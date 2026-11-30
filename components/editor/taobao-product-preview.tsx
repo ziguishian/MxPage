@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Headphones, MoreHorizontal, Share2, ShoppingCart, Star, Store, X } from "lucide-react";
-import { HeroCarouselImages, ProductImage, imageReview, type PreviewSection } from "./product-phone-preview";
+import { HeroCarouselImages, ProductImage, type PreviewSection } from "./product-phone-preview";
 import type { ImageProgress } from "@/lib/detail-runs/contracts";
 import { IPhoneStatusBar } from "./iphone-status-bar";
 const styles = {"screen":"mx-taobao-screen","status":"mx-taobao-status","solid":"mx-taobao-solid","navigation":"mx-taobao-navigation","overlay":"mx-taobao-overlay","tabs":"mx-taobao-tabs","viewport":"mx-taobao-viewport","gallery":"mx-taobao-gallery","emptyHero":"mx-taobao-emptyHero","counter":"mx-taobao-counter","productInfo":"mx-taobao-productInfo","price":"mx-taobao-price","priceMissing":"mx-taobao-priceMissing","titleRow":"mx-taobao-titleRow","meta":"mx-taobao-meta","group":"mx-taobao-group","row":"mx-taobao-row","sectionHeading":"mx-taobao-sectionHeading","empty":"mx-taobao-empty","shop":"mx-taobao-shop","shopLogo":"mx-taobao-shopLogo","shopName":"mx-taobao-shopName","shopScores":"mx-taobao-shopScores","detailSection":"mx-taobao-detailSection","recommendations":"mx-taobao-recommendations","footer":"mx-taobao-footer","purchaseBar":"mx-taobao-purchaseBar","buyButtons":"mx-taobao-buyButtons","homeIndicator":"mx-taobao-homeIndicator","sheetOverlay":"mx-taobao-sheetOverlay","sheet":"mx-taobao-sheet","sheetClose":"mx-taobao-sheetClose","sheetConfirm":"mx-taobao-sheetConfirm"};
@@ -121,6 +121,5 @@ export function TaobaoProductPreview({ name, sections, progress, listing = {}, o
     </div>
     <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs"><span className="min-w-20 text-center">头图 {heroes.length ? index + 1 : 0} / {heroes.length}</span><button type="button" onClick={() => jump("宝贝")} className="ml-2 rounded-full border px-3 py-2">商品顶部</button><button type="button" onClick={() => jump("详情", detailStart.current)} className="rounded-full border px-3 py-2">查看详情</button></div>
     <p className="mt-4 text-center text-xs leading-5 text-muted-foreground">滚动或滑动查看，点击图片放大。交易操作仅模拟；未提供的商品信息不编造，手机界面不参与导出。</p>
-    {sections.some(s => s.imageUrl && imageReview(s, progress)?.passed === false) && <p className="mt-2 text-center text-xs text-amber-700 dark:text-amber-400">部分图片需检查，请在右侧编辑区核对。</p>}
   </section>;
 }

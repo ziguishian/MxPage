@@ -16,9 +16,13 @@ export async function stitchDetailImages(buffers: Buffer[]) {
 }
 
 export async function exportLongImage(projectId: string) {
-  const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, include: { sections: { orderBy: { order: "asc" }, include: { currentImageAsset: true } } } });
+  const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, include: { detailRuns: { orderBy: { createdAt: "desc" }, take: 1, select: { input: true } }, sections: { orderBy: { order: "asc" }, include: { currentImageAsset: true } } } });
   const details = project.sections.filter(s => s.type !== "HERO");
   const preview = (project.modelSnapshot as { previewConfig?: { detailSectionCount?: number } } | null)?.previewConfig;
-  if (!details.length || details.some(s => !s.currentImageAsset) || (preview?.detailSectionCount && details.length < preview.detailSectionCount)) throw new Error("详情图片尚未补齐，请完成生成后下载完整长图；已有图片可下载 ZIP。");
+  const runCount = (project.detailRuns[0]?.input as { detailCount?: number } | null)?.detailCount;
+  // A batch/run can override an older preview configuration. Validate against
+  // the latest requested count, while legacy projects retain their preview count.
+  const expectedCount = typeof runCount === "number" && Number.isInteger(runCount) && runCount >= 0 ? runCount : preview?.detailSectionCount;
+  if (!details.length || details.some(s => !s.currentImageAsset) || (expectedCount && details.length < expectedCount)) throw new Error("详情图片尚未补齐，请完成生成后下载完整长图；已有图片可下载 ZIP。");
   return stitchDetailImages(await Promise.all(details.map(s => readStorageFile(s.currentImageAsset!.filePath))));
 }

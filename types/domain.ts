@@ -126,6 +126,7 @@ export type ModelRoleKey = (typeof roleKeys)[number];
 export type EndpointProbeState = "available" | "unavailable" | "rate_limited" | "unknown" | "not_applicable";
 
 export type CapabilityMap = Record<CapabilityKey, boolean> & {
+  __closeAiCatalogOnly?: boolean;
   real_image_gen?: boolean;
   real_image_edit?: boolean;
 };

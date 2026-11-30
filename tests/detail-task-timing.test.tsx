@@ -63,12 +63,24 @@ test("logs supplement only pre-instrumentation requests, never double-count save
   assert.equal(detailTimingRows(run, sections).find(row => row.key === "PLAN")?.duration?.elapsedMs, 6000);
 });
 
-test("the timing card lists text and every image, with reviews separate and unknown times explicit", () => {
+test("the timing card lists text and every image without quality review steps", () => {
   const run = fixture(); run.status = "COMPLETED"; run.checkpoint.requestTimings = {}; run.checkpoint.requests = {};
   run.checkpoint.plan = {}; run.checkpoint.artDirection = {};
   run.checkpoint.images.forEach(image => { image.assetId = `asset-${image.sectionId}`; });
   const html = renderToStaticMarkup(<DetailTaskTiming run={run} sections={sections}/>);
-  for (const text of ["任务耗时", "文本处理", "商品规划与文案", "视觉分镜与提示词", "产品全貌", "材质与细节", "质量检查耗时", "未记录"]) assert.ok(html.includes(text), text);
+  for (const text of ["任务耗时", "文本处理", "商品规划与文案", "视觉分镜与提示词", "产品全貌", "材质与细节", "未记录"]) assert.ok(html.includes(text), text);
   assert.ok(html.indexOf("文本处理") < html.indexOf("图片生成"));
-  assert.ok(html.indexOf("图片生成") < html.indexOf("质量检查耗时"));
+  assert.ok(!html.includes("质量检查"));
+});
+
+test("V5 timing groups planning batches and image revisions without QA rows", () => {
+  const run = fixture(); run.checkpoint.workflowVersion=5;run.status="COMPLETED";
+  run.checkpoint.requests={BRIEF:{state:"completed"},"STRATEGY:1":{state:"completed"},"DIRECTION:1:0":{state:"completed"},"DIRECTION:1:4":{state:"completed"},"GENERATE:hero:0":{state:"completed"},"GENERATE:hero:1":{state:"completed"}};
+  const timing=touchTiming(startTiming(undefined,epoch),true,epoch+1000);
+  run.checkpoint.requestTimings=Object.fromEntries(Object.keys(run.checkpoint.requests).map(k=>[k,timing]));
+  const rows=detailTimingRows(run,sections);
+  assert.equal(rows.find(r=>r.key==="DIRECTION")?.duration?.elapsedMs,2000);
+  assert.equal(rows.find(r=>r.key==="GENERATE:hero")?.duration?.elapsedMs,2000);
+  assert.equal(rows.filter(r=>r.group==="review").length,0);
+  assert.deepEqual(rows.filter(r=>r.group==="text").map(r=>r.label),["商品理解","整套策划","逐页美术设计"]);
 });

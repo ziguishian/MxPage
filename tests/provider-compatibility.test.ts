@@ -10,7 +10,7 @@ import { assertStrictResponseSchema } from "./helpers/strict-response-schema";
 
 let directory: string;
 let db: typeof import("../lib/db/prisma").prisma;
-let route: typeof import("../app/api/providers/agent-compatibility/route");
+let route: typeof import("../app/api/providers/text-compatibility/route");
 let monitor: typeof import("../lib/monitor/api-usage");
 const originalFetch = globalThis.fetch;
 const calls: Array<{ url: string; body: any }> = [];
@@ -21,7 +21,7 @@ function completion(content = '{"status":"OK"}') {
 }
 function probe(baseUrl = "https://probe.test", withKey = true) {
   calls.length = 0;
-  return route.POST(new NextRequest("http://localhost/api/providers/agent-compatibility", {
+  return route.POST(new NextRequest("http://localhost/api/providers/text-compatibility", {
     method: "POST", headers: { "x-mxpage-base-url": baseUrl, ...(withKey ? { "x-mxpage-api-key": "mock-test-only" } : {}) },
   }));
 }
@@ -40,7 +40,7 @@ before(async () => {
   process.env.STORAGE_ROOT = path.join(directory, "storage");
   delete process.env.LOCK_BASE_URL; delete process.env.FORCED_API_BASE; delete process.env.FORCED_API_BASE_URL;
   db = (await import("../lib/db/prisma")).prisma;
-  route = await import("../app/api/providers/agent-compatibility/route");
+  route = await import("../app/api/providers/text-compatibility/route");
   monitor = await import("../lib/monitor/api-usage");
   assert.equal((await import("../lib/utils/env")).env.STORAGE_ROOT, path.join(directory, "storage"), "Never clear or write the application's usage log");
   await db.providerConfig.create({ data: { name: "Probe", baseUrl: "https://saved.test", apiKeyEncrypted: "unused", isActive: true, models: { create: { modelId: "gpt-6-luna", label: "Luna", capabilities: { text: true, structured_output: true }, roles: {}, isDefaultPlanning: true, isAvailable: true } } } });

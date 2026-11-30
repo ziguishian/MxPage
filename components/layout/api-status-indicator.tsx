@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const colors = { available: "bg-emerald-500", unavailable: "bg-rose-500", unverified: "bg-amber-400", unconfigured: "bg-slate-400" };
 const labels = { available: "服务已连接", unavailable: "服务异常", unverified: "待连接验证", unconfigured: "未配置" };
 
-export function ApiStatusIndicator() {
+export function ApiStatusIndicator({ modelOnly = false }: { modelOnly?: boolean }) {
   const [status, setStatus] = useState<ImageApiStatus | null>(null);
   const [readError, setReadError] = useState(false);
   useEffect(() => {
@@ -35,6 +35,14 @@ export function ApiStatusIndicator() {
     document.addEventListener("visibilitychange", load);
     return () => { stopped = true; controller?.abort(); clearInterval(timer); window.removeEventListener("focus", load); window.removeEventListener("mxpage:provider-updated", load); window.removeEventListener("storage", load); document.removeEventListener("visibilitychange", load); };
   }, []);
+  if (modelOnly) {
+    if (!status?.model) return null;
+    return (
+      <Link href="/settings/providers" title={status.model} className="ml-auto min-w-0 max-w-full truncate rounded-lg px-1 py-2 text-xs font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        {status.model}
+      </Link>
+    );
+  }
   const label = readError ? "状态读取失败" : status ? labels[status.state] : "读取状态中";
   const imageCheck = status?.imageVerification;
   const imageCheckLabel = imageCheck?.checkedAt

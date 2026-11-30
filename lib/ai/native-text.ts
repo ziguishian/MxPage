@@ -1,4 +1,5 @@
 import type { TextProtocol } from "./text-protocol";
+import { parseBase64DataUrl } from "@/lib/utils/image-data-url";
 import { randomUUID } from "node:crypto";
 
 type Message = { role: string; content: any; tool_calls?: any[]; tool_call_id?: string; nativeParts?: any[] };
@@ -12,9 +13,9 @@ export function textHeaders(baseUrl: string, protocol: TextProtocol, apiKey: str
   return { ...(nativeOrigin ? {} : { Authorization: `Bearer ${apiKey}` }), ...nativeHeaders(protocol, apiKey) };
 }
 function imagePart(url: string, protocol: TextProtocol) {
-  const data = url.match(/^data:([^;,]+);base64,([\s\S]+)$/);
-  if (protocol === "anthropic_messages") return { type: "image", source: data ? { type: "base64", media_type: data[1], data: data[2] } : { type: "url", url } };
-  return data ? { inlineData: { mimeType: data[1], data: data[2] } } : { fileData: { mimeType: "image/png", fileUri: url } };
+  const data = parseBase64DataUrl(url);
+  if (protocol === "anthropic_messages") return { type: "image", source: data ? { type: "base64", media_type: data.mimeType, data: data.data } : { type: "url", url } };
+  return data ? { inlineData: data } : { fileData: { mimeType: "image/png", fileUri: url } };
 }
 function parts(content: any, protocol: TextProtocol) {
   return (typeof content === "string" ? [{ type: "text", text: content }] : content || []).filter((part: any) => part.type !== "text" || part.text).map((part: any) => {
@@ -24,7 +25,7 @@ function parts(content: any, protocol: TextProtocol) {
   });
 }
 
-// Shared by ordinary text/vision calls and the Agent's existing LangChain client.
+// Shared native text and vision protocol helpers.
 // Translate one request/response only; this layer never negotiates or retries.
 export function nativeRequest(protocol: TextProtocol, input: { model: string; messages: Message[]; tools?: any[]; tool_choice?: any; max_tokens?: number; schema?: unknown }) {
   const system = input.messages.filter(m => ["system", "developer"].includes(m.role)).map(m => typeof m.content === "string" ? m.content : m.content.filter((p: any) => p.type === "text").map((p: any) => p.text).join("\n")).join("\n");

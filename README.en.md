@@ -1,10 +1,62 @@
 # MxPage · AI e-commerce image workspace
 
+Product recognition, identity rendering and page planning show the active stage while you wait. Image-model workflows align returned storyboard indexes and fill missing pages from the saved plan and product information. Resume a run stopped by the former batch count or index error to recover its planning locally.
+
+Unknown specifications can be left blank in the single-product workflow. New sets plan different shots for gallery and detail pages and use concise shopper-facing headlines.
+
+Research keeps each observed buyer question, conclusion and visual together. Identity constraints preserve the product; customer copy follows each page's opening, evidence, scene or usage duty instead of repeating an appearance inventory.
+
+Insufficient provider balance is reported explicitly. Completed results remain saved, and paid requests are never retried automatically.
+
+New V5.4.4 tasks receive the observed reference narrative before planning, without the legacy per-page fallback assignments hidden in research. Page modules are retrieved after the actual plan exists. Copy distinguishes sourced facts, designed life contexts and evidenced performance claims, instead of turning appearance inventories into headlines. V5.4.3 and older tasks keep their original inputs and confirmed prompts; no model stage is added.
+
+Completed image previews link to the existing single-image editor with versions and downloads preserved, without replanning the set.
+
+Style samples also expose an optional full-prompt editor. Exact edits regenerate only the sample without a planning rewrite, retaining history; natural-language feedback remains available.
+
+V5.4.3 gives each new page a buying stage, new information, transition and content form using H1–H10 / D1–D20. Diagrams, close-ups, comparisons, steps, specifications and scenes use different content contracts instead of a universal three-panel layout. Later batches see earlier designs; sample approval shares visual language, not composition. See [editorial narrative](docs/detail-experience/editorial-narrative.md).
+
+New V5.4.2 prompt snapshots introduce the product in its brand's voice. Missing information stays internal; customer copy uses sourced affirmative facts and viable page topics instead of verification checklists. Actual per-page art direction from previous demonstrations supplements the research library. Original references, factual qualifiers and historical tasks remain protected. See [brand copy and example prompts](docs/detail-experience/brand-product-introduction.md).
+
+The single-product workspace shows five stages, from upload to export. Revisit completed stages, edit prompts page by page and compare the first proof with the original. Results open in the generic phone preview with controls for editing one image and exporting the set.
+
+Final results default to the phone simulator with Taobao and generic skins, a hero carousel, scrolling details, image enlargement/download and an image-list toggle. A full snapshot of the current Chinese prompts is available in `docs/detail-experience/当前系统提示词.txt`.
+
+V5.4 compilation uses actual display copy, allowing planning summaries to paraphrase it without false validation failures. Missing copy, duplication, fact sources, parameter qualifiers and step order remain checked. Complete saved directions can resume locally; approved prompts are preserved.
+
+Generated-image downloads retry transient connection or server failures up to three times within one 45-second deadline. Only the existing image GET is retried. Persistent failures preserve the original task and result URL for download-only recovery without another generation charge.
+
+New commerce projects use **V5.4 with five pages**: upload, recognize/supplement facts, multi-view and full prompt preview, one detail style image, then final generation/results. Originals have highest authority; single-view inputs require an approved identity card. Background planning retains the complete 86-case rules, industry paths, explanations and supporting visuals. See [five-step workflow](docs/detail-experience/five-step-workflow.md).
+
+Image models generate complete photography, diagrams and text together without fixed font sizes, text coordinates or local overlays. AI supplements are source-based drafts for human adoption; missing facts remain unknown. Direction batches stay at most four, remaining images at concurrency two. There is no post-generation QA or automatic paid retry. Historical prompts, approvals and render modes remain intact. Automated checks do not establish visual acceptance.
+
+V5.2 binds per-page explanations and supporting visuals to rendered text, supports four illustrated steps and selects samples by actual information. The first sparse-input rice-cooker samples were rejected. See [findings and fixes](docs/detail-experience/content-density-correction.md); visual acceptance remains open.
+
+The two complete rice-demo samples received an authorized revision that preserves controls and shows the unplugged condition. V5.2.2 keeps research images in planning and uses product/approved-sample references for generation. Local photo panels and typography controls prevent text covering photos; panel coordinates in this test were manually reviewed. Visual acceptance still awaits the user. See [evidence](docs/detail-experience/acceptance.md).
+
+The [86-case coverage ledger](docs/detail-experience/coverage.md) maps observations to 2,797 source files. Contact-sheet review covers composition and page roles, not fine-print transcription or claim verification. The original 66 records remain separately attributed and [deduplicated by source](docs/detail-experience/source-deduplication.md). See [V5 implementation](docs/detail-experience/v5-workflow.md), [full templates](docs/detail-experience/source-templates/) and [acceptance status](docs/detail-experience/acceptance.md). Passing mocked tests does not establish visual quality. Earlier research and V4 notes below are historical.
+
+Eight saved cases now include scoped copywriting studies. Retrieved records carry writing methods and applicability conditions into planning and storyboarding; see [research notes](docs/commerce-reference-study.md).
+
+The reference library now covers 63 JD products across 32 category labels, plus three design previews. The 200-product research target still needs 137 products: see the [progress ledger](docs/commerce-research-200.md). Sources, rules, eligibility gates and reconstructed prompt patterns are persisted in a local SQLite sparse-vector index. New commerce runs retrieve up to three candidates and freeze the snapshot for planning and storyboarding. Retrieval uses TF-IDF/cosine, not neural embeddings, with no API cost. See the [research and indexing instructions](docs/commerce-reference-study.md); no new generated-image validation yet.
+
+Commerce planning and storyboarding now use a [curated long-detail reference library](docs/commerce-reference-study.md), selecting transferable methods before specifying framing, text placement and reading rhythm. Sources are design references, never product evidence; serif type is not mandatory. This adds no runtime web search or paid calls, and new-image quality is not yet verified.
+
+Detail framing follows the source image's available detail: use a contextual close-up when macro detail is unsupported, without inventing pores or grains. Pages with a headline and one short fact prefer continuous product photography with directly placed text instead of default cards; concise copy and necessary specifications remain.
+
+Planning and storyboarding share a compose-then-audit copy guide. Scene and appearance pages may use a headline alone, with scenes, actions and close-ups carrying the message. Subtitles and body copy are optional; necessary specifications and usage qualifications remain on their dedicated information pages. Component-specific material boundaries remain, without extra model stages or automatic retries.
+
+Copy guidance references [Humanizer-zh](https://github.com/op7418/Humanizer-zh/blob/main/SKILL.md), removes expansion targets, and addresses vague or repetitive wording in context. Each page owns a distinct buying question without a redundant closing page. Material claims stay tied to the supported component; visible texture is not composition evidence. Planning and storyboarding preserve facts, qualifications and brand voice; approved copy is not rewritten automatically.
+
+V4 no longer sends image or set quality-review requests. Saved images determine completion, and resume fills missing pages only. Image edits retain the user's verbatim instruction in the final prompt. Translation instructions cover table cells, small captions and replacement without bilingual leftovers; visual review is still required. Stopped batch status and duplicate language labels are corrected. See [unreleased changes](docs/releases/unreleased.md).
+
+Commerce planning connects product facts, buyer benefits, visual proof and each page's new decision value, checking every pair of pages for duplicate purchase reasons. Missing-data, provenance and production notes stay in internal records rather than consumer copy. Planning and art direction distinguish product evidence from style references, translating lighting, composition and product color DNA without copying reference-brand assets. Requested counts, image dimensions, complete specifications, missing-information handling and prompt approval remain in place. Saved plans and prompts are reused without automatic regeneration.
+
 Source update: storyboards enforce the requested hero/detail total and unique, complete page indices. Explicitly consenting to a potentially billed storyboard retry preserves the completed plan and retries only art direction. The recovered run waits for page-prompt approval before generating images.
 
 Prompt review has its own `/projects/[id]/prompts` page before the final image preview. Saving stays on the review page; explicit generation approval opens the image preview. Pending prompt reviews automatically redirect there from the existing editor entry.
 
-Workflow errors distinguish model requests, result queries and image downloads. Ambiguous model retries require explicit billing consent. Recovering existing images only queries saved task IDs or downloads saved result URLs, then pauses without generation or model review requests.
+Workflow errors distinguish model requests, result queries and image downloads. Ambiguous model retries require explicit billing consent. Recovering existing images only queries saved task IDs or downloads saved result URLs, then completes if all images are saved or remains partial if pages are missing, without new generation requests.
 
 [简体中文](README.md) · **English** · [Desktop downloads](https://github.com/ziguishian/MxPage/releases/latest) · [Release notes](docs/releases/v0.3.2.md) · [AI documentation](llms.txt)
 
@@ -20,17 +72,18 @@ Built for e-commerce operators, cross-border sellers, designers and self-hosting
 | Multiple product sets | Batch mode, grouped by folder | Separate projects and progress per product |
 | Translate existing product images | Image translation | Translated images and original/result comparison |
 | Xiaohongshu / RED content | Xiaohongshu workspace | 1–8 portrait images, title, caption and hashtags |
-| Approved conversation and file tasks | Agent workspace | Tool progress and downloadable artifacts |
 
-Product detail generation uses the **deterministic V4 workflow**. The separate Agent workspace uses **LangGraph.js + Deep Agents**. See [release notes](docs/releases/v0.3.2.md), [provider compatibility](docs/provider-compatibility.md) and [live acceptance](docs/provider-live-acceptance.md) for tested scope. Features on `main` may not yet be included in the latest desktop archive; check the matching release notes.
+New product detail generation uses the **bounded V5 workflow**; existing V4 tasks keep their recovery behavior. The separate Agent workspace has been removed. Source changes may not be included in published desktop archives; check the matching release notes.
+
+Historical V4 runs retain `detail-page-patterns-v1` and approved prompts. V5 freezes its own industry rules, research modules, prompt versions and local layouts in the existing JSON checkpoints without a database migration.
 
 ## Features
 
-Reliability improvements separate failures, uncertain outcomes and pending upstream queries. New single-image/edit/RED operations retain query-only recovery information; documented capabilities constrain UI options while unknown providers retain compatibility. Agent monetary budgets reserve before dispatch and distinguish reported, estimated and unknown costs; these are local safeguards, not provider billing caps. Recent logs use bounded tail reads and idle pages poll less often. See [scope and acceptance](docs/optimization-acceptance.md). Automated regression uses mocks. Separately authorized CloseAI and EvoLink live checks cover single-product and batch detail images, editing, whole-set and standalone translation, RED posts and Agent file exports; exact models and limits are documented in the [live acceptance record](docs/provider-live-acceptance.md).
+Reliability improvements separate failures, uncertain outcomes and pending upstream queries. New single-image/edit/RED operations retain query-only recovery information; documented capabilities constrain UI options while unknown providers retain compatibility.  Recent logs use bounded tail reads and idle pages poll less often. See [scope and acceptance](docs/optimization-acceptance.md). Automated regression uses mocks. Separately authorized CloseAI and EvoLink live checks cover single-product and batch detail images, editing, whole-set and standalone translation, RED posts and Agent file exports; exact models and limits are documented in the [live acceptance record](docs/provider-live-acceptance.md).
 
 Text/vision automatically support Responses, Chat Completions, Anthropic Messages and native Gemini. Images retain standard Images and existing Gemini routes, with documented EvoLink parameter contracts for GPT Image, Seedream, Nano Banana, Qwen Image and other families. Successful routes take priority; per-model protocols and contracts survive task snapshots and catalog refreshes. Detail/translation checkpoints retain upstream task IDs; resuming pending jobs only queries existing results. Business failures never trigger protocol switching or resubmission. Specialized operations and undocumented private APIs have explicit limits; see [compatibility](docs/provider-compatibility.md). Automated verification uses mock providers; separate live checks cover only the models and operations in the [acceptance record](docs/provider-live-acceptance.md).
 
-**[Agent workspace](docs/agent-workspace.md)** at `/agent` uses LangGraph.js and Deep Agents for conversation, approved research/file/commerce tasks, durable checkpoints, streamed progress, previews and downloads. Configure capabilities at `/settings/agent`. This loop is independent of the existing deterministic V4 detail workflow.
+
 
 Desktop drivers are integrated but control defaults to off. Windows input/save acceptance is blocked by strict focus checks; macOS ARM64/x64 have not been tested on real machines. None is marked GUI-accepted. See the linked acceptance record.
 
@@ -126,7 +179,7 @@ Quit and back up that directory before replacing application files. Packages hav
 
 ## First run
 
-New CloseAI native-protocol checks use the documented `/anthropic` and `/google` prefixes and persist them in caches and task snapshots. Existing routes are preserved; GPT Image keeps the standard `/v1/images` endpoints. Protocol documentation does not establish which models the current key's catalog returns.
+CloseAI's root and `/v1` endpoints offer GPT Image 2.6, 2.5, 2, 1.5, 1 mini and DALL·E in model settings. Marketplace entries missing from the key's catalog are labeled for manual selection. CloseAI determines access when a request is submitted. GPT Image uses standard Images endpoints. Native Claude and Gemini requests use the documented `/anthropic` and `/google` prefixes.
 
 Catalog HTTP 401 means the provider did not accept the key; 403 means access was denied. Missing local credentials have a separate error and never reach the upstream. Failed refreshes/saves preserve browser credentials, and changing services does not reuse the previous service's key. Catalog-only refresh checks access without invoking models.
 
@@ -134,38 +187,38 @@ Business operations such as product recognition also report missing browser cred
 
 Catalog-listed Gemini Image / Nano Banana models support editing with images and instructions, making them available for editing and translation. This does not imply mask support. Detection preserves original provider IDs and never invents missing catalog entries.
 
-Xiaohongshu tasks resolve 1–8 portrait cards independently (five by default). Chinese briefs accept counts using either “张” or “页”; references to the first or last page do not change the total. Start errors remain visible so the same project can continue after correction. Captions, titles and hashtags survive checkpoints. Agent document tools return downloadable artifact URLs; old replies containing exact files from the current session also link to their download endpoints.
+Xiaohongshu tasks resolve 1–8 portrait cards independently (five by default). Chinese briefs accept counts using either “张” or “页”; references to the first or last page do not change the total. Start errors remain visible so the same project can continue after correction. Captions, titles and hashtags survive checkpoints.
 
-New Xiaohongshu tasks include five layout prompt presets: editorial infographics, dark system magazines, photographic lifestyle magazines, whitespace handbooks and warm line-art stories. The planner selects by topic while respecting explicit user preferences. Planning controls content density; art direction sets a shared palette, typography and margins with distinct cover, process and comparison layouts, without extra model calls. Rules are saved with each task; existing tasks retain their original prompts. Results use a thumbnail overview and a full-image gallery with arrow-key navigation, thumbnail jumps, original-size viewing, individual downloads and ZIP export. Review notices match the current image version.
+New Xiaohongshu tasks include five layout prompt presets: editorial infographics, dark system magazines, photographic lifestyle magazines, whitespace handbooks and warm line-art stories. The planner selects by topic while respecting explicit user preferences. Planning controls content density; art direction sets a shared palette, typography and margins with distinct cover, process and comparison layouts, without extra model calls. Rules are saved with each task; existing tasks retain their original prompts. Results use a thumbnail overview and a full-image gallery with arrow-key navigation, thumbnail jumps, original-size viewing, individual downloads and ZIP export.
 
 1. Bottom-left avatar menu → API configuration: enter your own compatible endpoint/key.
-2. Discover models and check the connection. Use “仅刷新模型列表” (refresh catalog only) to update the catalog without text, vision or image calls. Options reflect the current key's returned catalog; a provider's pricing page does not establish that key's permissions. The badge shows connection state, image model and last validation time.
+2. Discover models and check the connection. Use “仅刷新模型列表” (refresh catalog only) to update the catalog without text, vision or image calls. CloseAI also offers labeled marketplace image models for manual selection.
 3. Model choices save automatically. New operations use the selected role defaults; queued and resumed tasks keep their saved settings. Only discovered model IDs are listed. Lightweight text/vision checks automatically resolve protocols and output formats, without manual compatibility controls. Official native origins use their native formats; general gateways prefer Responses. Business requests never switch protocol or resend on failure. Responses image tools and specialized image operations are not supported. See [provider compatibility](docs/provider-compatibility.md).
 4. Upload references and known facts, then confirm supplemental answers. Specification tables may declare a shared unit in the question; invalid candidates show the validation reason, and existing valid choices need no regeneration.
 5. Start with a small set at low quality and review cost/output before scaling up.
 
 Model credits and fees are separate. Discovering a model does not verify every image parameter supported by a gateway.
 
-Either hero or detail image counts can be zero to generate only the other type; they cannot both be zero. Single-product, batch and Agent tasks share this validation, and saving, reopening or regenerating preserves zero.
+Either hero or detail image counts can be zero to generate only the other type; they cannot both be zero. Single-product and batch tasks share this validation, and saving, reopening or regenerating preserves zero.
 
 ## Workflow and recovery
 
 ```text
 PREPARE → PLAN → WAITING_INPUT (if needed) → ART_DIRECTION
         → WAITING_PROMPTS (preview, edit and approve each page's prompt)
-        → GENERATE → IMAGE_REVIEW → SET_REVIEW
+        → GENERATE (missing images only)
         → COMPLETED / PARTIAL / FAILED
 ```
 
-New single-product and batch detail tasks pause after storyboarding. All complete image prompts are expanded on one page for editing, with a shared save and approval action to begin generation. Saved edits survive refresh and resume; duplicate approvals do not dispatch images again. Older tasks and XHS keep their existing flow. Approved prompts override the original visual direction and visible copy during generation and review.
+New single-product and batch detail tasks pause after storyboarding. All complete image prompts are expanded on one page for editing, with a shared save and approval action to begin generation. Saved edits survive refresh and resume; duplicate approvals do not dispatch images again. Older tasks and XHS keep their existing flow. Approved prompts override the original visual direction and visible copy during generation.
 
-Resume reuses completed plans, storyboards, assets and reviews. Request IDs are persisted before dispatch; heartbeat leases guard writes. Stop prevents new dispatches while issued requests drain and retain results.
+Resume reuses completed plans, storyboards and assets. Request IDs are persisted before dispatch; heartbeat leases guard writes. Stop prevents new dispatches while issued requests drain and retain results.
 
 Product planning allows up to 180 seconds for a complete response. HTTP 200 or an opened stream does not imply completion. A local deadline reports the wait limit and pauses with an uncertain request; retry still requires explicit authorization.
 
-**Uncertain paid requests are not automatically resent.** Timeouts, disconnects and invalid responses require explicit retry authorization. Review issues retain images rather than triggering paid regeneration. Canonical text comes from `textBlocks[].text`; local code wraps text and preserves known parameters, units and table cells while allowing natural rephrasing.
+**Uncertain paid requests are not automatically resent.** Timeouts, disconnects and invalid responses require explicit retry authorization. Quality review is disabled; existing images remain unchanged on resume. Canonical text comes from `textBlocks[].text`; local code wraps text and preserves known parameters, units and table cells while allowing natural rephrasing.
 
-Up to 12 images receive one set review; larger sets use overlapping groups. Supplemental requests, manual edits and authorized retries may add calls. Earlier workflow versions remain viewable/exportable and do not enter V4 automatically. [Recovery details](docs/workflow-v4-reliability.md).
+All images saved means generation is complete. Historical review failures no longer block completion, and no new review result is fabricated. Supplemental requests, manual edits and authorized retries may add calls. Earlier workflow versions remain viewable/exportable and do not enter V4 automatically. [Recovery details](docs/workflow-v4-reliability.md).
 
 ## Source setup
 
@@ -190,7 +243,7 @@ Open `http://localhost:3000`. Source defaults: `prisma/dev.db` and `storage/`. P
 
 Repeated startup reuses the workspace service. Unrelated port conflicts fail without changing ports or clearing caches. The default binding is `127.0.0.1:3000`; explicit `--hostname` / `--port` overrides are supported. Clearing browser site data removes unfinished IndexedDB upload drafts.
 
-`DATABASE_URL` and `STORAGE_ROOT` configure data paths. `LOCK_BASE_URL` optionally fixes a private gateway. `NEXT_PUBLIC_SITE_URL` supplies an optional public origin for brand metadata; leave unset locally. It does not publish a marketing website: all workspace routes, including `/` and `/agent`, remain `noindex` and outside the sitemap. Only the static `/llms.txt` is crawlable when a public origin is configured. Robots directives are not access control: add authentication, TLS and isolation before publicly exposing this personal workspace.
+`DATABASE_URL` and `STORAGE_ROOT` configure data paths. `LOCK_BASE_URL` optionally fixes a private gateway. `NEXT_PUBLIC_SITE_URL` supplies an optional public origin for brand metadata; leave unset locally. It does not publish a marketing website: all workspace routes, including `/`, remain `noindex` and outside the sitemap. Only the static `/llms.txt` is crawlable when a public origin is configured. Robots directives are not access control: add authentication, TLS and isolation before publicly exposing this personal workspace.
 
 ## Frequently asked questions
 
@@ -220,7 +273,7 @@ No. Projects and the database can stay local, but model requests send the needed
 
 ### Does it publish to marketplaces or control my desktop?
 
-Platform presets produce images and copy; they do not publish to seller accounts. Agent desktop control defaults off. Its Windows/macOS GUI acceptance limitations are documented in the [Agent guide](docs/agent-workspace.md).
+Platform presets produce images and copy; they do not publish to seller accounts. The separate Agent workspace and desktop control have been removed.
 
 ## Develop and package
 

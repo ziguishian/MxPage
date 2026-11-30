@@ -304,27 +304,35 @@ async function persistSectionVersion(params: {
   promptSnapshot: string;
   copySnapshot: string;
 }) {
-  const lastVersion = await prisma.sectionVersion.findFirst({
-    where: { sectionId: params.sectionId },
-    orderBy: { versionNumber: "desc" },
-  });
+  return prisma.$transaction(async tx => {
+      const lastVersion = await tx.sectionVersion.findFirst({
+        where: { sectionId: params.sectionId },
+        orderBy: { versionNumber: "desc" },
+      });
 
-  const versionNumber = (lastVersion?.versionNumber ?? 0) + 1;
+      let versionNumber = (lastVersion?.versionNumber ?? 0) + 1;
+      const current = await tx.pageSection.findUniqueOrThrow({ where: { id: params.sectionId } });
+      // V4 and older imports may have a current image without a version entry.
+      // Save it before the first edit so the original remains recoverable.
+      if (current.currentImageAssetId && current.currentImageAssetId !== params.imageAssetId && !await tx.sectionVersion.findFirst({ where: { sectionId: params.sectionId, imageAssetId: current.currentImageAssetId } })) {
+        await tx.sectionVersion.create({ data: { sectionId: params.sectionId, versionNumber: versionNumber++, imageAssetId: current.currentImageAssetId, promptSnapshot: { prompt: current.visualPrompt }, copySnapshot: { copy: current.copy }, isActive: false } });
+      }
 
-  await prisma.sectionVersion.updateMany({
-    where: { sectionId: params.sectionId },
-    data: { isActive: false },
-  });
+      await tx.sectionVersion.updateMany({
+        where: { sectionId: params.sectionId },
+        data: { isActive: false },
+      });
 
-  return prisma.sectionVersion.create({
-    data: {
-      sectionId: params.sectionId,
-      versionNumber,
-      promptSnapshot: { prompt: params.promptSnapshot },
-      copySnapshot: { copy: params.copySnapshot },
-      imageAssetId: params.imageAssetId,
-      isActive: true,
-    },
+      return tx.sectionVersion.create({
+        data: {
+          sectionId: params.sectionId,
+          versionNumber,
+          promptSnapshot: { prompt: params.promptSnapshot },
+          copySnapshot: { copy: params.copySnapshot },
+          imageAssetId: params.imageAssetId,
+          isActive: true,
+        },
+      });
   });
 }
 
@@ -988,7 +996,7 @@ export async function editSectionImage(
     const promptWithInstruction = options?.instruction?.trim()
       ? `${basePrompt}\n\nUser requested edit (follow this request while preserving the product identity and all unsupported facts):\n${options.instruction.trim()}`
       : basePrompt;
-    const prompt = editMode === "translate" ? buildTranslationPrompt(effectiveContentLanguage, options?.instruction) : await buildVisualPromptWithAgent({
+    const plannedPrompt = editMode === "translate" ? buildTranslationPrompt(effectiveContentLanguage, options?.instruction) : await buildVisualPromptWithAgent({
       provider,
       adapter,
       mode: "image_edit",
@@ -1006,6 +1014,11 @@ export async function editSectionImage(
       sectionId,
       operation: editMode === "enhance" ? "visual_prompt_agent_enhance_section" : "visual_prompt_agent_repaint_section",
     });
+    // The prompt writer may omit a narrow edit or reintroduce obsolete copy.
+    // Preserve the user's actual edit verbatim as the final authority.
+    const prompt = editMode !== "translate" && options?.instruction?.trim()
+      ? `${plannedPrompt}\n\nAuthoritative edit request (overrides conflicting generated directions and old section copy):\n${options.instruction.trim()}\nThe first input image is the current artwork to edit. Additional product-reference images establish the original product identity; use them to correct any identity error in the current artwork. Preserve all other current artwork content unless the edit explicitly changes it.`
+      : plannedPrompt;
 
     let imageAsset;
     let version;

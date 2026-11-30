@@ -81,7 +81,7 @@ async function until(fn) { for (let i=0;i<300;i++) { if (await fn()) return; awa
       ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ success: false, error: { message: 'mock config save failure' } }) })
       : route.continue());
     let probes = 0;
-    await page.route('**/api/providers/agent-compatibility', route => { probes++; return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: { modelId: 'gpt-text-B', transport: 'responses' } }) }); });
+    await page.route('**/api/providers/text-compatibility', route => { probes++; return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: { modelId: 'gpt-text-B', transport: 'responses' } }) }); });
     await page.locator('#provider-api-key').fill('mock-browser-key');
     await page.getByRole('button', { name: '探测并保存', exact: true }).click();
     await page.getByText(/探测通过：已发现 4 个模型并保存配置/).waitFor();

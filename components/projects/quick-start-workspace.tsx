@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { FlowSteps } from "@/components/editor/flow-steps";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, UploadCloud, X } from "lucide-react";
+import { Loader2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { fileToBase64Payload } from "@/lib/utils/base64-upload";
@@ -13,6 +13,7 @@ import { ApiRequestError, readApiResponse as payload, requestErrorMessage } from
 export function QuickStartWorkspace() {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
+  const [previewIndex, setPreviewIndex] = useState(0);
   const [previews, setPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("");
@@ -86,6 +87,11 @@ export function QuickStartWorkspace() {
     setPreviews(urls);
     return () => urls.forEach(URL.revokeObjectURL);
   }, [files]);
+  function removeFile(index: number) {
+    const remaining = files.filter((_, i) => i !== index);
+    setFiles(remaining);
+    setPreviewIndex(current => index < current ? current - 1 : Math.min(current, Math.max(0, remaining.length - 1)));
+  }
   async function start() {
     if (pending.current || !files.length) return;
     pending.current = true; setBusy(true);
@@ -107,43 +113,44 @@ export function QuickStartWorkspace() {
         body: JSON.stringify({ initialOnly: true, retryUncertain }),
       }));
 
-      router.push(`/projects/${project.id}/configure`);
+      router.push(`/projects/${project.id}/flow/product`);
     } catch (error) {
       const message = requestErrorMessage(error); setError(message); toast.error(message);
       setUncertain(error instanceof ApiRequestError ? error.code === "BRIEF_UNCERTAIN" : true);
     }
     finally { pending.current = false; setBusy(false); setStage(""); setRetryUncertain(false); }
   }
-  return <div className="mx-auto max-w-4xl space-y-8 py-6">
-    <div><p className="text-sm text-muted-foreground">MxPage · 一键详情页</p><h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">上传商品，交给 AI 完成整套详情页</h1><p className="mt-4 leading-7 text-muted-foreground">自动理解商品、设计整套风格、生成并检查图片。完成后直接修改和下载。</p></div>
-    <fieldset disabled={busy || Boolean(projectId)} className="space-y-6 disabled:opacity-70">
-
-      {!files.length && <div {...dropHandlers} className={`mx-auto flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed p-4 text-center transition-colors focus-within:border-foreground/50 sm:p-6 ${dragging ? "border-foreground bg-muted ring-4 ring-foreground/10" : "border-input bg-background"}`}>
-        <UploadCloud className="h-8 w-8 text-muted-foreground"/><span className="font-medium" role="status">{dragging ? "松开鼠标，添加商品图片" : "将商品图片拖到此方框，或点击选择"}</span><span className="text-sm text-muted-foreground">最多 8 张，每张不超过 20MB；第一张作为主图</span>
-        <Button type="button" variant="outline" className="mt-1 gap-2 px-5" onClick={() => fileInput.current?.click()}><UploadCloud className="h-4 w-4"/>{files.length ? "继续添加图片" : "选择商品图片"}</Button>
-        {files.length > 0 && <span className="text-xs text-muted-foreground" role="status">已选择 {files.length} / 8 张图片</span>}
-
-      </div>}
-        <input ref={fileInput} aria-label="上传商品图片" type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={e => {
-          addFiles(Array.from(e.target.files || []));
-          e.target.value = "";
-        }}/>
-      {files.length > 0 && <div className="mx-auto w-full max-w-md space-y-4">
-        <div {...dropHandlers} className="relative isolate aspect-square w-full" aria-label="商品图片堆叠预览，可拖入添加图片">{files.map((file, index) => <div key={file.name + index} className="upload-stack-card pointer-events-none absolute overflow-hidden rounded-3xl border bg-card shadow-sm" style={{inset: files.length > 1 ? "6%" : 0, zIndex: files.length - index, transform: `translateY(${-Math.min(index,4)*3}px) rotate(${index === 0 ? 0 : (index % 2 ? 1 : -1)*Math.min(index*2,7)}deg)`}}>
-          <img src={previews[index]} alt={file.name} draggable={false} className="h-full w-full object-contain"/>
-          {index === 0 && <span className="absolute left-3 top-3 rounded-full border bg-card px-3 py-1 text-xs">主图</span>}
-        </div>)}{dragging && <div role="status" className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-3xl border-2 border-dashed border-foreground bg-background/90 text-center font-medium ring-4 ring-foreground/10">松开鼠标，继续添加图片</div>}</div>
-        <div className="flex flex-wrap justify-center gap-3">{files.map((file,index) => <div key={index} className="relative"><button type="button" aria-label={`设素材 ${index+1} 为主图`} onClick={() => setFiles([file, ...files.filter((_,i) => i !== index)])} className={`h-14 w-14 overflow-hidden rounded-xl border-2 bg-card ${index === 0 ? "border-foreground" : "border-border"}`}><img src={previews[index]} alt={file.name} className="h-full w-full object-contain"/></button><button type="button" aria-label={`移除 ${file.name}`} className="absolute -right-1 -top-1 rounded-full border bg-card p-0.5" onClick={() => setFiles(files.filter((_,i)=>i!==index))}><X size={12}/></button></div>)}</div>
-        <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">点击缩略图更换主图 · {files.length}/8</span><Button type="button" variant="outline" disabled={files.length >= 8} onClick={() => fileInput.current?.click()}>继续添加</Button></div>
-      </div>}
-
+  return <section className="flow-page">
+    <FlowSteps step="upload"/>
+    <header className="flow-heading"><h1>上传商品素材</h1><p>添加同一商品的原图。最多 8 张，每张不超过 20 MB，第一张作为主图。</p></header>
+    <fieldset disabled={uploadDisabled} className="flow-upload-grid">
+      <input ref={fileInput} aria-label="上传商品图片" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={e => { addFiles(Array.from(e.target.files || [])); e.target.value = ""; }}/>
+      <div {...dropHandlers} className={`flow-upload-canvas ${dragging ? "ring-2 ring-foreground" : ""}`}>
+        {files.length ? <>
+          <img src={previews[previewIndex]} alt={previewIndex===0?"商品主图":files[previewIndex].name} className="h-full w-full object-cover object-center"/>
+          <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={files.length>=8} onClick={()=>fileInput.current?.click()}>继续添加</Button>
+            {previewIndex>0 && <Button type="button" size="sm" variant="outline" onClick={()=>{setFiles([files[previewIndex],...files.filter((_,i)=>i!==previewIndex)]);setPreviewIndex(0);}}>设为主图</Button>}
+          </div>
+        </> : <div className="space-y-4 px-4 text-center">
+          <UploadCloud className="mx-auto h-10 w-10 text-muted-foreground"/>
+          <p className="font-medium">拖入商品原图，或粘贴图片</p>
+          <Button variant="outline" type="button" onClick={() => fileInput.current?.click()}>选择商品图片</Button>
+        </div>}
+      </div>
+      <aside className="flow-panel flex min-h-0 flex-col"><h2>素材列表</h2>
+        {files.length ? <ul className="my-3 min-h-0 space-y-2 overflow-y-auto">{files.map((file,index)=><li key={file.name + index} className="flex min-w-0 items-center gap-2 rounded-lg border p-2">
+          <button type="button" aria-label={`预览素材 ${index+1}：${file.name}`} aria-pressed={previewIndex===index} onClick={()=>setPreviewIndex(index)} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left aria-pressed:bg-muted">
+            <img src={previews[index]} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-muted object-cover"/><span className="min-w-0"><span className="block truncate text-sm">{file.name}</span><small className="text-muted-foreground">{index===0?"主图":`素材 ${index+1}`}</small></span>
+          </button>
+          <Button type="button" size="sm" variant="ghost" className="h-9 w-9 shrink-0 p-0 hover:text-destructive" aria-label={`移除 ${file.name}`} title={`移除 ${file.name}`} onClick={()=>removeFile(index)}>
+            <Trash2 size={16} aria-hidden="true"/>
+          </Button>
+        </li>)}</ul> : <p className="my-4 text-sm text-muted-foreground">已添加的图片会显示在这里。</p>}
+      </aside>
     </fieldset>
-    <div className="space-y-3">
-      {error && <p role="alert" className="text-sm text-muted-foreground">{error}</p>}
-      {uncertain && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={retryUncertain} onChange={e => setRetryUncertain(e.target.checked)}/>重新请求结果不确定的分析，可能产生额外费用（已保存结果会复用）</label>}
-      <Button className="h-12 w-full text-base" disabled={!files.length || busy} onClick={start}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy ? stage : "下一步 · AI 分析商品"}</Button>
-      <p className="text-center text-xs text-muted-foreground">下一页确认平台、画质和创作方向后，再开始出图。</p>
-      <p className="text-center text-sm text-muted-foreground">首次使用请先完成 <Link href="/settings/providers" className="underline">AI 配置</Link></p>
-    </div>
-  </div>;
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {uncertain && <label className="block text-sm"><input type="checkbox" checked={retryUncertain} onChange={e=>setRetryUncertain(e.target.checked)}/> 重新请求结果不确定的分析，可能产生额外费用</label>}
+    <footer className="flow-actions"><span className="text-sm text-muted-foreground">已添加 {files.length} / 8 张</span><Button disabled={!files.length || busy} onClick={start}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy ? stage : "分析商品"}</Button></footer>
+  </section>;
 }

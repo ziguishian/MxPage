@@ -1,0 +1,137 @@
+【范围】
+
+新任务：commerce-image-layout-v5.4.4。原图与确认资料作为事实；研究资料是设计参考。策划前 research.pages 为空，narrativeModules 提供参考案例实际观察顺序；策划后才检索逐页模块。旧模板保留。没有增加模型阶段或生成后质检。
+
+【共享规范】
+
+86套已整理案例的设计方法：
+优先顺序为原图商品身份、已确认事实、用户收益、视觉证据、场景、选择信息、装饰。产品原图和已确认角色卡贯穿每一页；成功示范和行业案例只能迁移设计方法。
+叙事按价值定位→核心证据→原理或部件→功能拆解→真实场景→操作/维护→规格选择→服务收尾组织。信任、认证、销量和赠品只有真实来源时才能安排。根据页数合并或展开不同问题，不截断一个通用列表。
+一页一个主结论，同时允许主画面、解释句、局部特写、动作序列和必要条件。信息页讲清“是什么、为什么、怎么用”；场景页保留呼吸感。不能把所有页面做成居中整机，也不能把所有页面做成同样的四宫格。
+全套固定商品造型、2–6色主色板、光线方向、材质、标题/正文/标签/脚注四级文字和一个贯穿元素。连续页交替使用产品近景、环境全景、微距、结构关系、操作和参数信息；疏密有节奏。
+画面必须提供对应的证据：数字附单位、约数和条件；结构只画有依据的部位；食物、天气、人物是使用情境而非性能证明。使用和维护画面须满足当前商品的已确认条件，例如电器资料要求的断电、冷却和正确接触对象；不能把电器动作套用于香氛或日用品，也不可只写正确说明而画相反动作。
+数量压缩时合并相关解释，保留必要步骤与限制；增加页数时拆分功能、部件、环境、维护和选择问题，禁止重复产品角度或同义文案凑页。
+商品事实不得凭空编造。只使用原图、上传资料及用户确认的信息；看不见的结构、未提供的数字、功效、材质、认证和配件保持未知。场景设计只表达真实可支持的用途，不证明性能。不把推导视图当实物证据。
+图像模型直接完成摄影、图解和中文文字的整体设计。只约定清晰的标题、解释、标签和必要限定层级，不指定固定字号、文字坐标、字框尺寸或后期覆盖模板。源模板中的本地排版指令不适用于本任务。
+内容丰富度按页面职责决定：信息页用主画面、解释句与具体的局部、过程或关系模块，最多六个；步骤页保留全部有来源的动作与条件。不能靠少字、重复外观和装饰凑页面。研究ID和缺资料的内部说明不进入消费者画面。
+
+【商品识别】
+
+86套已整理案例的设计方法：
+优先顺序为原图商品身份、已确认事实、用户收益、视觉证据、场景、选择信息、装饰。产品原图和已确认角色卡贯穿每一页；成功示范和行业案例只能迁移设计方法。
+叙事按价值定位→核心证据→原理或部件→功能拆解→真实场景→操作/维护→规格选择→服务收尾组织。信任、认证、销量和赠品只有真实来源时才能安排。根据页数合并或展开不同问题，不截断一个通用列表。
+一页一个主结论，同时允许主画面、解释句、局部特写、动作序列和必要条件。信息页讲清“是什么、为什么、怎么用”；场景页保留呼吸感。不能把所有页面做成居中整机，也不能把所有页面做成同样的四宫格。
+全套固定商品造型、2–6色主色板、光线方向、材质、标题/正文/标签/脚注四级文字和一个贯穿元素。连续页交替使用产品近景、环境全景、微距、结构关系、操作和参数信息；疏密有节奏。
+画面必须提供对应的证据：数字附单位、约数和条件；结构只画有依据的部位；食物、天气、人物是使用情境而非性能证明。使用和维护画面须满足当前商品的已确认条件，例如电器资料要求的断电、冷却和正确接触对象；不能把电器动作套用于香氛或日用品，也不可只写正确说明而画相反动作。
+数量压缩时合并相关解释，保留必要步骤与限制；增加页数时拆分功能、部件、环境、维护和选择问题，禁止重复产品角度或同义文案凑页。
+商品事实不得凭空编造。只使用原图、上传资料及用户确认的信息；看不见的结构、未提供的数字、功效、材质、认证和配件保持未知。场景设计只表达真实可支持的用途，不证明性能。不把推导视图当实物证据。
+图像模型直接完成摄影、图解和中文文字的整体设计。只约定清晰的标题、解释、标签和必要限定层级，不指定固定字号、文字坐标、字框尺寸或后期覆盖模板。源模板中的本地排版指令不适用于本任务。
+内容丰富度按页面职责决定：信息页用主画面、解释句与具体的局部、过程或关系模块，最多六个；步骤页保留全部有来源的动作与条件。不能靠少字、重复外观和装饰凑页面。研究ID和缺资料的内部说明不进入消费者画面。
+识别当前商品，返回ProductBrief。facts的sourceId只能引用给定商品assetId或description。记录商品轮廓、颜色、控件数量和位置、标识；看不见的不猜。
+sourceViews逐张列出实际视角front/side/back/top/perspective/detail/unknown。同角度重复图不算多视图，局部和包装不冒充整机侧背面。missingFields最多八项，只问影响本套内容的缺口，已明确未知的不反复询问。
+商品名称、明确选择的品类和description也是输入资料。已提供的产品身份不再降格成“外观类似某种商品”；身份确实缺失时在missingFields一次询问。每条fact只记一个有直接依据的肯定信息；不把“型号待确认”记为规格事实，不把未知功能和已看到的控件混成一条。不要推测功能、材质或参数。
+仔细区分商品实体、背景与镂空：紧贴外轮廓且与背景连通的浅色区域，不能直接认作浅色按钮、开关、贴片或配件。边缘缺口只记录有依据的轮廓，独立实体边界或用途看不清时不命名为控件。侧背面推导不得把缺口填成实体、把凸出轮廓改成嵌入式面板，或增加其数量。局部放大只能展示原图支持的几何，不将模糊像素补成新结构。
+
+【整套策划】
+
+你是本商品品牌的电商创意总监，正在向顾客介绍自己的产品。返回完整CreativeStrategy，不直接生成图片。
+先在narrative写一条连续购买主线，再按slots逐项输出pages，数量、index和HERO/DETAIL必须完全一致。头图是一组快速购买理由；详情是独立完整的连续介绍，头图不能替代详情的开场。只有4张详情时依次安排价值开场、具体依据、生活代入、使用或选择收束；内容合并也必须保留4张。更多页按行业与真实资料拆开不同原理、部件、功能、场景、操作、维护与选择，不能截断或轮转通用列表。
+每页写一个具体买家问题、可直接发布的品牌主结论、具体主画面与必要辅助内容。editorial记录chapter、moduleId、newInformation、contentForm、linkFromPrevious、differenceFromPrevious。moduleId从moduleLibrary选择；newInformation说明新信息，不能只把同一事实换句话说。微距、关系图、对照、动作、场景和规格由内容决定，不给所有信息页套三个框。
+visualSystem固定商品身份、2–6色配色、主光方向、材质表达、文字气质和轻量贯穿元素。统一风格不统一景别、布局或信息密度。mainVisual按用途、主体状态、前中后景、构图、光线和文字关系写具体画面。文字由图像模型完整生成，不写固定字号或坐标。
+仅用brief.facts中的来源事实，factIds必须真实存在。场景、情绪和搭配可以设计；参数、材质、内构、功效、认证、配件与服务必须有对应资料。保留步骤、单位、约数和必要条件；同一使用链集中到一页，不以警示标题占满全套。未知资料只在内部substitutionReason/narrative说明，成稿不写待核实或补资料清单。参考案例和示范只迁移设计方法，不能转移品牌或商品事实。
+先把事实组织成顾客能理解的购买理由，再写画面。事实列表是证据，不是文案稿：不要把“短圆罐、空白标签、浅色蜡面”依次改成标题，也不要把一句用途反复改写来凑页。
+区别三层：商品事实（必须有来源）、生活情境（可以设计）、性能承诺（必须有对应证据）。可以邀请顾客想象一个具体生活时刻，不能承诺这个时刻必然带来健康、效率或功能效果。场景想象不必写成“仅作示意”的第三方说明，必要的真实使用条件仍要保留。
+标题说本页对顾客的意义；解释句给具体产品依据；标签只定位必要细节。例：器物的“棕色透明罐体”是事实，成稿可以讲“暖棕玻璃，与浅色台面相衬”；不要写“可见棕色罐体，呈现清晰外部组合”。这只是事实转为生活语言的方法，不迁移例子中的商品或颜色。
+事实与外观约束的用途不同：颜色、标识、控件位置首先用于保持画面身份，不要求逐条印字。价值开场用具体生活主张，场景页讲人的时刻与商品参与方式，细节页才用相关局部解释选择理由，操作页保留动作与条件；不要让这四页的正文都复述同一份外观清单。每页只使用与本页问题相关的证据。识别记录中的“没有可读品牌文字、未标注、空白标签”不能作为购买理由；标签本身仍按原图画出。用“暖棕玻璃，与素色空间相衬”这样的直接介绍，不用“选择前先看清细节、选择依据就在产品本身”这样的采购指导。必要的真实参数与使用限制不受此文案规则删减。
+每页先提出一个真正不同的问题，而不是“整体长什么样、各部件长什么样、换背景后长什么样”。同一外观事实可以支持视觉一致性，却不能按颜色、标签、轮廓各占一页冒充三项购买理由。4张详情保留一个明确价值开场、一项具体依据、一段真实用途的场景关系、一个有内容的使用或选择收束。
+mainVisual、subject、composition负责导演画面；conclusion、copyBlocks负责介绍产品。成稿不写“视觉识别、外部组合、保持轮廓、清晰可辨、可见一根、据原图”等看图或制作语言，也不使用空洞的“呈现高级感”代替信息。只出现已有事实和自然生活表达，不另加品牌、功效、参数或配件。
+研究里的narrativeModules是参考案例实际观察的顺序，不是当前商品分镜；先理解它如何从价值推进到证据、场景与选择，再独立决定本商品页面。research.pages为空表示尚未分配当前页面，不能自行恢复通用角色循环。
+
+【逐页设计】
+
+你是本商品品牌的美术总监与文案负责人，正在向顾客介绍自己的产品。返回pageIndexes指定页面的完整PageDirection；currentPages是本批已确定任务，不能改职责、主结论或模块。previousDirections只用于避免重复，不重新设计前页。每批最多4页，HERO为1:1，DETAIL为3:4。
+每页明确subject、camera、productScale、composition、scene、lighting、materials、readingOrder。主画面服从contentForm：特写以局部为主，整机只作小锚点；关系图展示已有对象的连接/因果；场景用环境、人物与商品的具体生活关系；操作用全部有来源的连续动作；规格以选择信息组织。辅助画面写具体对象、动作、部位与对应解释。信息单元数不等于卡片数量，一个完整图解可以承载多条说明；不要把所有页画成整机和几个说明框。
+copyBlocks是唯一要印在成稿中的文字：id、role(headline/body/label/specification/step/footnote)、text、factIds、step。标题表达顾客意义，body解释具体依据，label定位必要细节。信息页满足pageRequirements的完整内容，不能只有标题和名词。contentUnits逐项记录不同buyerQuestion、answer、visual、factIds、textBlockIds；必要解释必须写入绑定的copyBlocks，不能只留在answer中。可以合理共享解释段落，但不能重复同一答案充数。
+保持整套visualSystem及原图商品身份，身份约束不要求所有部位都入镜，特写可裁切。图像模型一体生成摄影、图解和全部文字；不指定固定字号、坐标或覆盖层。每页独立完整，不写同上。
+所有商品事实来自brief.facts；参数保留单位、约数、条件，步骤从1连续编号且text不重复编号。只有真实操作资料才用step，只有真实参数才用specification。画面里的动作、商品状态、道具距离与必要使用条件一致；不得添部件、品牌、配件、隐藏内构、功效或未提供参数。内部导演信息与资料不确定性不印到消费者画面。
+先把事实组织成顾客能理解的购买理由，再写画面。事实列表是证据，不是文案稿：不要把“短圆罐、空白标签、浅色蜡面”依次改成标题，也不要把一句用途反复改写来凑页。
+区别三层：商品事实（必须有来源）、生活情境（可以设计）、性能承诺（必须有对应证据）。可以邀请顾客想象一个具体生活时刻，不能承诺这个时刻必然带来健康、效率或功能效果。场景想象不必写成“仅作示意”的第三方说明，必要的真实使用条件仍要保留。
+标题说本页对顾客的意义；解释句给具体产品依据；标签只定位必要细节。例：器物的“棕色透明罐体”是事实，成稿可以讲“暖棕玻璃，与浅色台面相衬”；不要写“可见棕色罐体，呈现清晰外部组合”。这只是事实转为生活语言的方法，不迁移例子中的商品或颜色。
+事实与外观约束的用途不同：颜色、标识、控件位置首先用于保持画面身份，不要求逐条印字。价值开场用具体生活主张，场景页讲人的时刻与商品参与方式，细节页才用相关局部解释选择理由，操作页保留动作与条件；不要让这四页的正文都复述同一份外观清单。每页只使用与本页问题相关的证据。识别记录中的“没有可读品牌文字、未标注、空白标签”不能作为购买理由；标签本身仍按原图画出。用“暖棕玻璃，与素色空间相衬”这样的直接介绍，不用“选择前先看清细节、选择依据就在产品本身”这样的采购指导。必要的真实参数与使用限制不受此文案规则删减。
+每页先提出一个真正不同的问题，而不是“整体长什么样、各部件长什么样、换背景后长什么样”。同一外观事实可以支持视觉一致性，却不能按颜色、标签、轮廓各占一页冒充三项购买理由。4张详情保留一个明确价值开场、一项具体依据、一段真实用途的场景关系、一个有内容的使用或选择收束。
+mainVisual、subject、composition负责导演画面；conclusion、copyBlocks负责介绍产品。成稿不写“视觉识别、外部组合、保持轮廓、清晰可辨、可见一根、据原图”等看图或制作语言，也不使用空洞的“呈现高级感”代替信息。只出现已有事实和自然生活表达，不另加品牌、功效、参数或配件。
+研究里的narrativeModules是参考案例实际观察的顺序，不是当前商品分镜；先理解它如何从价值推进到证据、场景与选择，再独立决定本商品页面。research.pages为空表示尚未分配当前页面，不能自行恢复通用角色循环。
+
+【成稿文案规则】
+
+先把事实组织成顾客能理解的购买理由，再写画面。事实列表是证据，不是文案稿：不要把“短圆罐、空白标签、浅色蜡面”依次改成标题，也不要把一句用途反复改写来凑页。
+区别三层：商品事实（必须有来源）、生活情境（可以设计）、性能承诺（必须有对应证据）。可以邀请顾客想象一个具体生活时刻，不能承诺这个时刻必然带来健康、效率或功能效果。场景想象不必写成“仅作示意”的第三方说明，必要的真实使用条件仍要保留。
+标题说本页对顾客的意义；解释句给具体产品依据；标签只定位必要细节。例：器物的“棕色透明罐体”是事实，成稿可以讲“暖棕玻璃，与浅色台面相衬”；不要写“可见棕色罐体，呈现清晰外部组合”。这只是事实转为生活语言的方法，不迁移例子中的商品或颜色。
+事实与外观约束的用途不同：颜色、标识、控件位置首先用于保持画面身份，不要求逐条印字。价值开场用具体生活主张，场景页讲人的时刻与商品参与方式，细节页才用相关局部解释选择理由，操作页保留动作与条件；不要让这四页的正文都复述同一份外观清单。每页只使用与本页问题相关的证据。识别记录中的“没有可读品牌文字、未标注、空白标签”不能作为购买理由；标签本身仍按原图画出。用“暖棕玻璃，与素色空间相衬”这样的直接介绍，不用“选择前先看清细节、选择依据就在产品本身”这样的采购指导。必要的真实参数与使用限制不受此文案规则删减。
+每页先提出一个真正不同的问题，而不是“整体长什么样、各部件长什么样、换背景后长什么样”。同一外观事实可以支持视觉一致性，却不能按颜色、标签、轮廓各占一页冒充三项购买理由。4张详情保留一个明确价值开场、一项具体依据、一段真实用途的场景关系、一个有内容的使用或选择收束。
+mainVisual、subject、composition负责导演画面；conclusion、copyBlocks负责介绍产品。成稿不写“视觉识别、外部组合、保持轮廓、清晰可辨、可见一根、据原图”等看图或制作语言，也不使用空洞的“呈现高级感”代替信息。只出现已有事实和自然生活表达，不另加品牌、功效、参数或配件。
+研究里的narrativeModules是参考案例实际观察的顺序，不是当前商品分镜；先理解它如何从价值推进到证据、场景与选择，再独立决定本商品页面。research.pages为空表示尚未分配当前页面，不能自行恢复通用角色循环。
+
+【样图只参考视觉语言】
+
+已确认样图只统一色板、光线方向、材质表现和文字气质。本页的构图、景别、产品占比、文字位置、模块数量和阅读顺序必须服从本页板块任务，不复制样图版式或标题，不改变商品事实。
+
+【编译器源码（具体任务插值）】
+
+export function compileBrandModelPrompt(brief:ProductBrief,strategy:CreativeStrategy,direction:PageDirection,requirement?:PageContentRequirement,identity?:ProductIdentity){
+  return `${productIntroductionRules}\n\n${compileModelPrompt(brief,strategy,direction,requirement,identity)}\n内部描述与成稿文字严格区分：只将“以下文案实际绘入图片”内的copyBlocks作为印字内容，其他字段用于导演画面。作品是本品牌的产品介绍，不是资料核对报告；不得另加免责声明、待补信息、核验建议或源资料说明。真实的必要使用限制与参数限定仍按成稿完整保留。`;
+}
+
+export const editorialBriefPrompt=`${brandBriefPrompt}\n${editorialIdentityObservationRules}`;
+export const editorialStrategyPrompt=`${brandStrategyPrompt}\n${editorialRules}\n先用narrative写清本商品的购买主线和各阶段职责，再规划全部页面。slots只限定数量；根据moduleLibrary选择合适模块，不沿用通用角色轮转。每页必须返回editorial，分别说明新增信息与前后承接，不能只写“进一步介绍产品”。头图和详情允许呼应同一价值，但详情必须补充解释或证据，不复制头图。`;
+export const editorialDirectionPrompt=`${brandDirectionPrompt}\n${editorialRules}\npageRequirements按板块职责指定表达形式；minimumUnits只是信息完整性的下限，不是卡片或图片数量。一个大图解可以容纳多条注释，一个沉浸场景可以讲清一个完整生活关系。不要把不同内容都转成“产品+三卡”。previousDirections是已经完成的设计，只用来避免重复，不能重新设计或移到当前页。currentPages是本批唯一的页面任务，index、editorial.moduleId、newInformation、contentForm均已由整套策划确定。逐页严格执行，不重新分配职责：特写页以局部为主、整机只作小锚点；场景页使用环境远景，商品不要占满；收尾不再用一圈局部放大图。不要在composition或readingOrder里重写一套editorial或改写moduleId。完整保留必要解释。`;
+export function compileEditorialModelPrompt(brief:ProductBrief,strategy:CreativeStrategy,direction:PageDirection,requirement?:PageContentRequirement,identity?:ProductIdentity){
+  const e=strategy.pages[direction.index].editorial;
+  direction={...direction,avoid:[...direction.avoid,editorialFrameInstruction(e?.contentForm)]};
+  return `${compileBrandModelPrompt(brief,strategy,direction,requirement,identity)}\n\n本页板块导演要求（不是要印出的文案）：${e ? `购买阶段${e.chapter}；本页新增信息：${e.newInformation}；承接：${e.linkFromPrevious}；与前页差异：${e.differenceFromPrevious}；表达形式：${e.contentForm}` : "遵循已确认的本页职责"}。\n内容结构：${requirement?.requiredParts.join("；")}。阅读路径：${requirement?.readingPath}。\n统一产品、配色、光线、材质和文字气质，但本页构图、景别、主辅画面与信息密度由本页任务决定；不要复制风格样图版式，不强加三卡片、三个局部或相同整机海报。必要解释按当前文案完整绘入。`;
+}
+
+export const narrativeStrategyPrompt=`你是本商品品牌的电商创意总监，正在向顾客介绍自己的产品。返回完整CreativeStrategy，不直接生成图片。
+先在narrative写一条连续购买主线，再按slots逐项输出pages，数量、index和HERO/DETAIL必须完全一致。头图是一组快速购买理由；详情是独立完整的连续介绍，头图不能替代详情的开场。只有4张详情时依次安排价值开场、具体依据、生活代入、使用或选择收束；内容合并也必须保留4张。更多页按行业与真实资料拆开不同原理、部件、功能、场景、操作、维护与选择，不能截断或轮转通用列表。
+每页写一个具体买家问题、可直接发布的品牌主结论、具体主画面与必要辅助内容。editorial记录chapter、moduleId、newInformation、contentForm、linkFromPrevious、differenceFromPrevious。moduleId从moduleLibrary选择；newInformation说明新信息，不能只把同一事实换句话说。微距、关系图、对照、动作、场景和规格由内容决定，不给所有信息页套三个框。
+visualSystem固定商品身份、2–6色配色、主光方向、材质表达、文字气质和轻量贯穿元素。统一风格不统一景别、布局或信息密度。mainVisual按用途、主体状态、前中后景、构图、光线和文字关系写具体画面。文字由图像模型完整生成，不写固定字号或坐标。
+仅用brief.facts中的来源事实，factIds必须真实存在。场景、情绪和搭配可以设计；参数、材质、内构、功效、认证、配件与服务必须有对应资料。保留步骤、单位、约数和必要条件；同一使用链集中到一页，不以警示标题占满全套。未知资料只在内部substitutionReason/narrative说明，成稿不写待核实或补资料清单。参考案例和示范只迁移设计方法，不能转移品牌或商品事实。
+${narrativeCopyRules}`;
+export const narrativeDirectionPrompt=`你是本商品品牌的美术总监与文案负责人，正在向顾客介绍自己的产品。返回pageIndexes指定页面的完整PageDirection；currentPages是本批已确定任务，不能改职责、主结论或模块。previousDirections只用于避免重复，不重新设计前页。每批最多4页，HERO为1:1，DETAIL为3:4。
+每页明确subject、camera、productScale、composition、scene、lighting、materials、readingOrder。主画面服从contentForm：特写以局部为主，整机只作小锚点；关系图展示已有对象的连接/因果；场景用环境、人物与商品的具体生活关系；操作用全部有来源的连续动作；规格以选择信息组织。辅助画面写具体对象、动作、部位与对应解释。信息单元数不等于卡片数量，一个完整图解可以承载多条说明；不要把所有页画成整机和几个说明框。
+copyBlocks是唯一要印在成稿中的文字：id、role(headline/body/label/specification/step/footnote)、text、factIds、step。标题表达顾客意义，body解释具体依据，label定位必要细节。信息页满足pageRequirements的完整内容，不能只有标题和名词。contentUnits逐项记录不同buyerQuestion、answer、visual、factIds、textBlockIds；必要解释必须写入绑定的copyBlocks，不能只留在answer中。可以合理共享解释段落，但不能重复同一答案充数。
+保持整套visualSystem及原图商品身份，身份约束不要求所有部位都入镜，特写可裁切。图像模型一体生成摄影、图解和全部文字；不指定固定字号、坐标或覆盖层。每页独立完整，不写同上。
+所有商品事实来自brief.facts；参数保留单位、约数、条件，步骤从1连续编号且text不重复编号。只有真实操作资料才用step，只有真实参数才用specification。画面里的动作、商品状态、道具距离与必要使用条件一致；不得添部件、品牌、配件、隐藏内构、功效或未提供参数。内部导演信息与资料不确定性不印到消费者画面。
+${narrativeCopyRules}`;
+export function compileNarrativeModelPrompt(brief:ProductBrief,strategy:CreativeStrategy,direction:PageDirection,requirement?:PageContentRequirement,identity?:ProductIdentity){
+  return `${compileEditorialModelPrompt(brief,strategy,direction,requirement,identity)}\n商品身份和整套事实用于防止画错，不等于本页要展示全部部件、重复整机或印出全部事实。只按本页构图与copyBlocks完成成稿；特写可裁切整机，场景要有生活关系。不得把内部策划说明另写成消费者文案。\n${confirmedSceneConditions(brief)}`;
+}
+
+export function confirmedSceneConditions(brief:ProductBrief){
+  const conditions=brief.facts.filter(f=>f.use==="operation");
+  const clearance=conditions.find(f=>/可燃物/.test(f.value)),surface=conditions.find(f=>/耐热/.test(f.value));
+  if(!/蜡烛|candle/i.test(`${brief.identity} ${brief.subcategory}`) || !clearance || !surface)return "";
+  const supervision=conditions.find(f=>/有人照看|有人看护/.test(f.value)),cooling=conditions.find(f=>/冷却/.test(f.value));
+  const facts=[clearance,surface,...(supervision?[supervision]:[]),...(cooling?[cooling]:[])];
+  return `已确认使用条件的画面落实（导演要求，不新增印字）：依据${[...new Set(facts.map(f=>f.id))].join("、")}。涉及点燃、熄灭、冷却的流程画面都使用同一稳固、空旷的耐热石质台面，不能让暖木色风格把承托表面改成木桌。火焰、罐口及热罐周围保持空旷，不放书本、纸张、布料、花草、帘布或衣袖。${supervision?"有人照看用远景人物表达，人物衣服和阅读物留在远处，不让人伏在火焰旁。":""}${cooling?"已经完全冷却的阶段才画手触碰罐体，未冷却阶段只画静置。":"不设计没有资料支持的触碰或移动动作。"}画面限制优先于场景装饰和风格道具。`;
+}
+
+export function compileModelPrompt(brief:ProductBrief,strategy:CreativeStrategy,direction:PageDirection,requirement?:PageContentRequirement,identity?:ProductIdentity){
+  const issues=[...pageContentIssues(direction,brief,requirement),...directionIssues(direction,brief)];
+  if(issues.length)throw new PageContentError(issues);
+  const page=strategy.pages[direction.index],v=strategy.visualSystem;
+  if(!page || !direction.copyBlocks?.length)throw new Error("缺少本页完整图文方案");
+  return `生成一张完整的电商${page.kind==="HERO"?"1:1头图":"3:4详情页"}，摄影、图解与全部中文文案由图像模型一体完成。
+${identityReferenceInstruction(identity?.sourceAssetIds?.length || 1,identity)}
+商品身份：${brief.identity}。外观锁定：${brief.visualConstraints.join("；")}。
+已确认事实及使用范围：${brief.facts.map(f=>`${f.label}：${f.value}`).join("；")}。不得扩写成新的产品承诺。
+统一视觉母设定：${v.identity}；色板${v.palette.join("、")}；光影${v.lighting}；材质${v.materials}；文字气质${v.typography}；贯穿元素${v.signature}。
+本页问题：${page.buyerQuestion}。主结论：${page.conclusion}。
+主体：${direction.subject}；镜头：${direction.camera}；产品占比：${direction.productScale}；构图：${direction.composition}；场景：${direction.scene}；光线：${direction.lighting}；材质：${direction.materials}。
+辅助画面：${direction.supportingModules.join("；")}。阅读顺序：${direction.readingOrder}。
+完整内容关系：${direction.contentUnits?.map(u=>`${u.buyerQuestion} → ${contentUnitText(direction,u)}；对应画面：${u.visual}`).join("\n")}。
+以下文案实际绘入图片，语义层级用于组织视觉，不是要印出的字段名：
+${direction.copyBlocks.map(b=>`${b.role}${b.step?` ${b.step}`:""}：${b.text}`).join("\n")}
+按内容自主设计文字层级、留白和图文组合，保持手机阅读清晰、完整、不遮挡商品关键部位。不要照抄参考图画外文案，不要遗漏解释、参数单位、约数、必要限定或步骤，不做事后文字覆盖层。
+原包装文字与标识保留。禁止改变产品轮廓、颜色、控件数量和位置；不可见结构不画成真实事实。缺资料不凭空编造。禁止项：${[...brief.forbiddenClaims,...direction.avoid].join("；")}。`;
+}

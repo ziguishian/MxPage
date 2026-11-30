@@ -56,6 +56,9 @@ export type ImageProgress = {
   retryRequested?: boolean;
 };
 export type RunCheckpoint = {
+  pagePatternVersion?: string;
+  categoryProfileVersion?: string;
+  pageSetStrategy?: import("./page-patterns").PageSetStrategy;
   taskTiming?: import("@/lib/tasks/timing").TaskTiming;
   contentWarnings?: string[];
   failure?: { code: string; phase: string; message: string; networkCode?: string; fields?: string[]; at: string };
@@ -94,7 +97,7 @@ export type RunCheckpoint = {
   questionAssetCount?: number;
   setReview?: { passed: boolean; issues: { sectionIds: string[]; message: string }[]; assetIds: string[] };
 };
-export const RUN_ACTIVE = ["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS"];
+export const RUN_ACTIVE = ["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS", "WAITING_SAMPLE_APPROVAL", "WAITING_IDENTITY", "WAITING_STRATEGY", "WAITING_DESIGN"];
 export function outcome(images: ImageProgress[]) {
   return images.length > 0 && images.every(i => i.state === "checked" && i.check?.passed)
     ? "COMPLETED" : "PARTIAL";

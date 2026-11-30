@@ -3,6 +3,18 @@ import { test } from "node:test";
 import sharp from "sharp";
 import { validateUploadedImage, readUploadJson } from "../lib/storage/upload-validation";
 import { MAX_UPLOAD_BYTES, validateUploadFiles } from "../lib/storage/upload-limits";
+import { parseBase64DataUrl } from "../lib/utils/image-data-url";
+import { stripDataUrlPrefix } from "../lib/utils/base64-upload";
+
+test("multi-megabyte style references pass through without changing their encoded bytes", () => {
+  const data = Buffer.alloc(5 * 1024 * 1024, 123).toString("base64");
+  const url = "data:image/png;base64," + data;
+  assert.deepEqual(parseBase64DataUrl(url), { mimeType: "image/png", data });
+  assert.equal(stripDataUrlPrefix(url), data);
+  assert.equal(stripDataUrlPrefix(data), data);
+  assert.equal(parseBase64DataUrl("data:image/png;base64,"), null);
+  assert.equal(parseBase64DataUrl("https://example.org/reference.png"), null);
+});
 test("upload validates bytes, real format, corrupt data and pixel limits without modifying images", async () => {
   const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: "white" } }).png().toBuffer();
   const before = Buffer.from(png);

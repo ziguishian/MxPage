@@ -2,12 +2,13 @@ import fs from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
 
-import type { AssetType, ProductAsset } from "@prisma/client";
+import type { AssetType, ProductAsset, Prisma } from "@prisma/client";
 import { nanoid } from "nanoid";
 
 import { prisma } from "@/lib/db/prisma";
 import { env } from "@/lib/utils/env";
 import { extFromMime, relativeStorageUrl, sanitizeFileName } from "@/lib/utils/files";
+import { downloadGeneratedImage } from "./image-download";
 
 function rootDir() {
   return path.resolve(process.cwd(), env.STORAGE_ROOT);
@@ -90,6 +91,7 @@ export async function saveGeneratedImage(params: {
     mimeType?: string | null;
   };
   metadata?: Record<string, unknown>;
+  persistAsset?: (data: Prisma.ProductAssetUncheckedCreateInput) => Promise<ProductAsset>;
 }) {
   await ensureStorageScaffold();
   const dir = projectDir(params.projectId, "generated", params.sectionId ?? "standalone");
@@ -107,21 +109,13 @@ export async function saveGeneratedImage(params: {
   } else if (params.source.b64Json) {
     await fs.writeFile(absolutePath, Buffer.from(params.source.b64Json, "base64"));
   } else if (params.source.url) {
-    let bytes: Buffer;
-    try {
-      const response = await fetch(params.source.url, { signal: AbortSignal.timeout(45000) });
-      if (!response.ok) throw new Error(`Image download HTTP ${response.status}`);
-      bytes = Buffer.from(await response.arrayBuffer());
-    } catch (cause) {
-      throw Object.assign(new Error("图片已生成，但下载失败。请使用“仅恢复已有图片”重新下载，不需要重新生图。", { cause }), { code: "IMAGE_DOWNLOAD_FAILED" });
-    }
+    const bytes = await downloadGeneratedImage(params.source.url);
     await fs.writeFile(absolutePath, bytes);
   } else {
     throw new Error("Image generation produced no usable image output.");
   }
 
-  return prisma.productAsset.create({
-    data: {
+  const data: Prisma.ProductAssetUncheckedCreateInput = {
       projectId: params.projectId,
       sectionId: params.sectionId,
       type: "GENERATED",
@@ -133,8 +127,8 @@ export async function saveGeneratedImage(params: {
         prompt: params.prompt,
         ...(params.metadata ?? {}),
       },
-    },
-  });
+    };
+  return params.persistAsset ? params.persistAsset(data) : prisma.productAsset.create({ data });
 }
 
 export async function duplicateExportFile(params: {

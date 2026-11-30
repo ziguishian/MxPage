@@ -1,5 +1,6 @@
 "use client";
 import { imageCapabilities } from "@/lib/ai/image-capabilities";
+import { withCloseAiImageCatalog } from "@/lib/ai/closeai-catalog";
 import { normalizeOpenAiBaseUrl } from "@/lib/ai/text-protocol";
 import { ImageCapabilitySummary } from "./image-capability-controls";
 
@@ -8,7 +9,7 @@ import { Select } from "@/components/ui/select";
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronsUpDown, CopyPlus, History, ImagePlus, Loader2, LockKeyhole, PlugZap, ScanEye, TextCursorInput, Trash2, WandSparkles, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ChevronsUpDown, CopyPlus, History, ImagePlus, Loader2, LockKeyhole, PlugZap, Save, ScanEye, TextCursorInput, Trash2, WandSparkles, type LucideIcon } from "lucide-react";
 
 import { CLIENT_PROVIDER_STORAGE_KEY } from "@/components/layout/provider-credential-fetch-bridge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -242,6 +243,7 @@ function pickModel(models: GenericModelRecord[], predicates: Array<(model: Gener
 }
 
 function buildRecommendedDefaults(models: GenericModelRecord[]): DefaultAssignments {
+  models = models.filter(model => !model.capabilities?.__closeAiCatalogOnly);
   const visionModels = getModelsForType(models, "vision");
   const textModels = getModelsForType(models, "text");
   const imageGenerationModels = getModelsForType(models, "image_gen");
@@ -255,7 +257,7 @@ function buildRecommendedDefaults(models: GenericModelRecord[]): DefaultAssignme
     planningModelId: textDefault,
     heroImageModelId: imageDefault,
     detailImageModelId: imageDefault,
-    imageEditModelId: editDefault || imageDefault,
+    imageEditModelId: editDefault,
   };
 }
 
@@ -304,12 +306,15 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
   const [loading, setLoading] = useState<null | "configure" | "refreshModels" | "saveAsNew" | "activate" | "delete">(null);
   const [probe, setProbe] = useState<{ status: "running" | "success" | "error"; message: string; endpoint?: string } | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState("");
-  const [models, setModels] = useState<Array<GenericModelRecord>>(selectedProvider?.models ?? []);
+  const models = useMemo<GenericModelRecord[]>(() => selectedProvider
+    ? withCloseAiImageCatalog(selectedProvider.baseUrl, selectedProvider.models)
+    : [], [selectedProvider]);
   const [defaults, setDefaults] = useState<DefaultAssignments>(buildDefaults(selectedProvider ?? null));
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSaves = useRef<Record<string, number>>({});
   const savedProviders = useRef<Record<string, ProviderRecord>>({});
   const [saveStatus, setSaveStatus] = useState<Record<string, string>>({});
+  const savingDefaults = Boolean(selectedProvider && pendingSaves.current[selectedProvider.id]);
   const [form, setForm] = useState({
     id: selectedProvider?.id ?? "",
     name: selectedProvider?.name ?? "默认 GPT 模型服务",
@@ -322,7 +327,6 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
     const nextProvider = selectedProvider ?? null;
     if (nextProvider && pendingSaves.current[nextProvider.id]) return;
     if (nextProvider) savedProviders.current[nextProvider.id] = nextProvider;
-    setModels(nextProvider?.models ?? []);
     setDefaults(buildDefaults(nextProvider));
     const baseUrl = lockedBaseUrl || nextProvider?.baseUrl || stored.baseUrl || "https://api.openai.com/v1";
     setForm({
@@ -349,7 +353,7 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
   function saveSettings(patch: Partial<DefaultAssignments>) {
     const provider = selectedProvider;
     setProbe(null);
-    if (!provider || form.baseUrl.replace(/\/+$/, "") !== provider.baseUrl.replace(/\/+$/, "")) {
+    if (!provider || normalizeOpenAiBaseUrl(form.baseUrl) !== normalizeOpenAiBaseUrl(provider.baseUrl)) {
       setSaveStatus(current => ({ ...current, [provider?.id || ""]: "尚未保存，请先探测并保存服务" }));
       return;
     }
@@ -501,7 +505,7 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
         : currentSubmitValues();
       const { discoveredModels, recommendedDefaults } = await discoverProviderModels(values);
       // Refresh the catalogue without replacing the user's explicit choices.
-      const sameService = values.baseUrl.replace(/\/+$/, "") === selectedProvider?.baseUrl.replace(/\/+$/, "");
+      const sameService = selectedProvider && normalizeOpenAiBaseUrl(values.baseUrl) === normalizeOpenAiBaseUrl(selectedProvider.baseUrl);
       const nextDefaults = { ...recommendedDefaults };
       if (sameService) for (const key of Object.keys(defaults) as Array<keyof DefaultAssignments>) {
         if (defaults[key] && discoveredModels.some((model: GenericModelRecord) => model.modelId === defaults[key])) nextDefaults[key] = defaults[key];
@@ -516,7 +520,7 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
         return;
       }
       setProbe({ status: "running", message: "配置已保存，正在自动检查文本与识图模型的兼容性…" });
-      const response = await fetch("/api/providers/agent-compatibility", { method: "POST" });
+      const response = await fetch("/api/providers/text-compatibility", { method: "POST" });
       const payload = await response.json().catch(() => { throw new Error(`本地检测接口返回异常响应（HTTP ${response.status}），请刷新页面后重试。`); });
       endpoint = payload.data?.endpoint || payload.error?.details?.endpoint;
       if (!response.ok || !payload.success) throw new Error(payload.error?.message || "模型连接检测失败");
@@ -537,7 +541,12 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
     await saveQueue.current;
     try {
       const values = currentSubmitValues();
-      await persistProviderConfig(values, false);
+      if (selectedProvider && normalizeOpenAiBaseUrl(values.baseUrl) === normalizeOpenAiBaseUrl(selectedProvider.baseUrl)) {
+        await persistProviderConfig(values, false);
+      } else {
+        const { discoveredModels, recommendedDefaults } = await discoverProviderModels(values);
+        await persistProviderConfig(values, false, discoveredModels, recommendedDefaults);
+      }
       toast.success("已另存为新服务，API Key 仅保存在本地浏览器");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "配置保存失败");
@@ -637,7 +646,6 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
 
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>优先使用官方接口，自动适配兼容服务。切换模型后，首次使用时自动检查连接。</p>
-            <p role="status">{saveStatus[selectedProvider?.id || ""] || "模型选择自动保存；已有任务沿用原设置。"}</p>
             {selectedProvider && <ImageCapabilitySummary models={selectedProvider.models.filter(model => [defaults.heroImageModelId, defaults.detailImageModelId, defaults.imageEditModelId].includes(model.modelId)).map(model => imageCapabilities(selectedProvider.baseUrl, model))}/>}
           </div>
           <form autoComplete="off" className="grid gap-4 md:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
@@ -698,7 +706,14 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
                   <h3 className="font-medium">默认模型类型分配</h3>
                   <Badge>{models.length} 个模型</Badge>
                 </div>
-                <Button type="button" variant="outline" size="sm" disabled={loading !== null} onClick={() => { setProbe(null); handleAutoFillDefaults(); }}>按 GPT 优先自动填充</Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span role="status" className="text-xs text-muted-foreground">{saveStatus[selectedProvider?.id || ""]}</span>
+                  <Button type="button" variant="outline" size="sm" disabled={loading !== null} onClick={() => { setProbe(null); handleAutoFillDefaults(); }}>按 GPT 优先自动填充</Button>
+                  <Button type="button" size="sm" className="gap-2" disabled={loading !== null || savingDefaults} aria-busy={savingDefaults} onClick={() => saveSettings(defaults)}>
+                    {savingDefaults ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Save aria-hidden="true" className="h-4 w-4" />}
+                    保存
+                  </Button>
+                </div>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -715,7 +730,7 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
                       <Select id={`default-model-${field.key}`} aria-label={field.label} value={selectedValue} disabled={loading !== null || options.length === 0} onValueChange={(value) => { changeDefault(field.key, value); }}>
                         <option value="">{options.length === 0 ? "暂无此类型模型" : "未选择"}</option>
                         {options.map((model) => (
-                          <option key={`${field.key}-${model.modelId}`} value={model.modelId}>{model.label}</option>
+                          <option key={`${field.key}-${model.modelId}`} value={model.modelId}>{model.label}{model.capabilities?.__closeAiCatalogOnly ? " · CloseAI 广场（密钥未列出）" : ""}</option>
                         ))}
                       </Select>
                       {field.key === "image_gen" && defaults.heroImageModelId !== defaults.detailImageModelId && (
@@ -758,7 +773,7 @@ export function ProviderSettings({ initialProviders, runtimeConfig }: ProviderSe
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {visibleModels.map((model) => (
-                        <Badge key={`${group.key}-${model.modelId}`} variant="outline" className={cn("max-w-full truncate", group.badgeClassName)}>{model.label}</Badge>
+                        <Badge key={`${group.key}-${model.modelId}`} variant="outline" className={cn("max-w-full truncate", group.badgeClassName)}>{model.label}{model.capabilities?.__closeAiCatalogOnly && " · CloseAI 广场"}</Badge>
                       ))}
                       {hiddenCount > 0 ? <Badge className={group.badgeClassName}>+ {hiddenCount} 个</Badge> : null}
                     </div>

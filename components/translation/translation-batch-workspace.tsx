@@ -24,7 +24,7 @@ export function TranslationBatchWorkspace({ batchId }: { batchId: string }) {
     {entry ? <>
       <div className="overflow-hidden rounded-2xl border"><TranslationQueueItem entry={entry} onRemove={() => {}} showRemove={false} showDetailsLink={false}/></div>
       {entry.batch?.items.map(item => <article key={item.projectId} className="space-y-4 rounded-2xl border p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">{item.name}{item.language ? ` · ${contentLanguageLabels[item.language]}` : ""}</h2><p className="mt-2 text-sm text-muted-foreground">{item.message}</p></div>{item.ready !== false && <Link href={`/projects/${item.projectId}/editor`} className="text-sm underline">原图对照与长页预览</Link>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">{item.name}{item.language && !item.name.endsWith(` · ${contentLanguageLabels[item.language]}`) ? ` · ${contentLanguageLabels[item.language]}` : ""}</h2><p className="mt-2 text-sm text-muted-foreground">{item.message}</p></div>{item.ready !== false && <Link href={`/projects/${item.projectId}/editor`} className="text-sm underline">原图对照与长页预览</Link>}</div>
         {item.images.length ? <>
           <div className="grid gap-4 sm:grid-cols-2">{item.images.map((image, index) => image.url && <a key={image.id} href={image.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border"><img src={image.url} alt={`译图 ${index + 1}`} className="h-auto w-full"/></a>)}</div>
           <a href={`/api/projects/${item.projectId}/export/images`} className="inline-block text-sm underline">下载已完成译图 ZIP</a>

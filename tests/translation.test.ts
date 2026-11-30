@@ -348,7 +348,14 @@ test("existing editor translation also uses a fixed prompt and exactly one image
   const result = await settled(input.id);
   const item = result.items[0];
   const { editSectionImage } = await import("../lib/services/generation-service");
+  const original = await db.pageSection.findUniqueOrThrow({ where: { id: item.images[0].id } });
+  await db.sectionVersion.deleteMany({ where: { sectionId: original.id } });
   await runtime.runWithProviderCredentials(credentials, () => editSectionImage(item.projectId, item.images[0].id, { editMode: "translate", targetLanguage: "fr-FR", instruction: "ACME 保留原文" }));
+  const versions = await db.sectionVersion.findMany({ where: { sectionId: original.id }, orderBy: { versionNumber: "asc" } });
+  assert.equal(versions.length, 2, "Preserve an unversioned original before replacing it");
+  assert.equal(versions[0].imageAssetId, original.currentImageAssetId);
+  assert.equal(versions[0].isActive, false);
+  assert.equal(versions[1].isActive, true);
   assert.equal(calls.length, 2); assert.match(calls[1].prompt, /\(fr-FR\)/);
   response = async () => Response.json({ error: { message: "failed edit" } }, { status: 500 });
   await assert.rejects(runtime.runWithProviderCredentials(credentials, () => editSectionImage(item.projectId, item.images[0].id, { editMode: "translate", targetLanguage: "fr-FR" })));

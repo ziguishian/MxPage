@@ -58,8 +58,10 @@ export async function getBatch(id: string) {
     return { ...item, ready: Boolean(project), status: run?.status || (item.status === "RUNNING" && ["FAILED", "CANCELED"].includes(task.status) ? "INTERRUPTED" : item.status), message: run?.stage || item.message, name: project?.name || projects.find(p => p.id === item.sourceProjectId)?.name || "商品已删除", images: project?.sections.filter(s => s.currentImageAsset).map(s => ({ id: s.id, type: s.type, url: assetPublicUrl(s.currentImageAsset) })) || [] };
   });
   const allDone = visibleItems.every(i => i.status === "COMPLETED");
+  const waitingSamples = !["PENDING", "RUNNING", "CANCELED"].includes(task.status) && visibleItems.some(i => i.status === "WAITING_SAMPLE_APPROVAL");
+  const waitingStage = !["PENDING", "RUNNING", "CANCELED"].includes(task.status) && visibleItems.find(i=>["WAITING_IDENTITY","WAITING_STRATEGY","WAITING_DESIGN"].includes(i.status))?.status;
   const waitingPrompts = !["PENDING", "RUNNING", "CANCELED"].includes(task.status) && visibleItems.some(i => i.status === "WAITING_PROMPTS") && visibleItems.every(i => ["COMPLETED", "WAITING_PROMPTS"].includes(i.status));
-  return { id, status: allDone ? "SUCCESS" : waitingPrompts ? "WAITING_PROMPTS" : task.status, error: allDone || waitingPrompts ? null : task.errorMessage, items: visibleItems };
+  return { id, status: allDone ? "SUCCESS" : waitingStage || (waitingSamples ? "WAITING_SAMPLE_APPROVAL" : waitingPrompts ? "WAITING_PROMPTS" : task.status), error: allDone || waitingPrompts || waitingSamples || waitingStage ? null : task.errorMessage, items: visibleItems };
 }
 export async function startBatch(raw: unknown, credentials: RequestProviderCredentials) {
   const parsed = batchInputSchema.parse(raw);
@@ -143,7 +145,7 @@ async function execute(id: string, credentials: RequestProviderCredentials, retr
   try {
     for (const item of items) {
       if (!await active()) break;
-      if (item.status === "COMPLETED" || (!item.language && (["PARTIAL", "WAITING_INPUT", "WAITING_PROMPTS"].includes(item.status) || (item.status === "FAILED" && item.runId)))) continue;
+      if (item.status === "COMPLETED" || (!item.language && (["PARTIAL", "WAITING_INPUT", "WAITING_PROMPTS", "WAITING_SAMPLE_APPROVAL","WAITING_IDENTITY","WAITING_STRATEGY","WAITING_DESIGN"].includes(item.status) || (item.status === "FAILED" && item.runId)))) continue;
       try {
         item.status = "RUNNING"; item.message = item.language ? "准备独立语言版本" : "理解商品并规划详情页"; await save();
         if (item.sourceProjectId && item.language) {

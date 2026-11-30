@@ -24,7 +24,7 @@ function TaskItem({ item, onRemove, onNavigate }: { item: TaskQueueItem; onRemov
     <div className="flex items-start gap-2">
       <Icon aria-hidden="true" className={cn("mt-0.5 h-4 w-4 shrink-0", running ? "animate-spin motion-reduce:animate-none" : attention ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")} />
       <div className="min-w-0 flex-1"><p title={item.title} className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{queueKindLabels[item.kind]} · {item.message || taskStatusLabels[item.status]}</p></div>
-      {!running && !["WAITING_INPUT", "WAITING_PROMPTS"].includes(item.status) && <button type="button" aria-label={`移除队列记录：${item.title}`} onClick={onRemove} className="rounded-md p-1 text-muted-foreground hover:bg-accent"><X size={14} /></button>}
+      {!running && !["WAITING_INPUT", "WAITING_PROMPTS", "WAITING_SAMPLE_APPROVAL","WAITING_IDENTITY","WAITING_STRATEGY","WAITING_DESIGN"].includes(item.status) && <button type="button" aria-label={`移除队列记录：${item.title}`} onClick={onRemove} className="rounded-md p-1 text-muted-foreground hover:bg-accent"><X size={14} /></button>}
     </div>
     <TaskTimer timing={item.elapsedMs === undefined ? projectTaskDuration(item) : { elapsedMs: item.elapsedMs, timerStartedAt: taskIsRunning(item) ? item.timerStartedAt : undefined, timingEstimated: item.timingEstimated }}/>
     <div className="space-y-1.5"><div className="flex justify-between gap-3 text-xs"><span>{item.total ? `${item.completed}/${item.total} ${item.unit}${item.failed ? ` · ${item.failed} ${item.unit}未完成` : ""}` : "准备中"}</span><span>{item.total ? `${percent}%` : ""}</span></div>

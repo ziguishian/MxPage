@@ -121,7 +121,7 @@ function scoreImageCandidate(model: ModelDetectionResult) {
 }
 
 export function recommendDefaultModels(models: ModelDetectionResult[]) {
-  models = models.filter(model => model.isAvailable !== false);
+  models = models.filter(model => model.isAvailable !== false && !model.capabilities.__closeAiCatalogOnly);
   const visionModels = models.filter(isVisionCandidate);
   const textModels = models.filter(isTextGenerationCandidate);
   const stableImageGenerationModels = models.filter(

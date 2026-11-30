@@ -353,7 +353,7 @@ export async function logApiUsage(params: {
     ...(params.protocol === "evolink_tasks" && typeof parsedPayload?.id === "string" ? { upstreamTaskId: parsedPayload.id } : {}),
     projectId: params.projectId ?? null,
     sectionId: params.sectionId ?? null,
-    runId: params.runId ?? getRequestProviderCredentials().agentRunId ?? null,
+    runId: params.runId ?? null,
     operation: params.operation ?? null,
     category: params.category,
     success: params.success,

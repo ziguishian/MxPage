@@ -5,6 +5,7 @@ import { prepareImageCompatibility, rememberImageCompatibility } from "./image-c
 import { prisma } from "@/lib/db/prisma";
 import { OpenAICompatibleAdapter } from "@/lib/ai/adapters/openai-compatible";
 import { normalizeDetectedModels } from "@/lib/ai/capability-detector";
+import { withCloseAiImageCatalog } from "@/lib/ai/closeai-catalog";
 import { recommendDefaultModels } from "@/lib/ai/model-matcher";
 import { encryptSecret } from "@/lib/utils/crypto";
 import { getRequestProviderCredentials, resolveEffectiveBaseUrl } from "@/lib/services/provider-runtime";
@@ -143,7 +144,7 @@ async function replaceProviderModels(
       providerConfigId,
       modelId: model.modelId,
       label: model.label,
-      capabilities: { ...model.capabilities, ...Object.fromEntries(Object.entries((existing.find(m => m.modelId === model.modelId)?.capabilities || {}) as Record<string, any>).filter(([key]) => ["__textCompatibility", "__imageCompatibility", "__agentTools", "__agentNativeSearch"].includes(key))) },
+      capabilities: { ...model.capabilities, ...Object.fromEntries(Object.entries((existing.find(m => m.modelId === model.modelId)?.capabilities || {}) as Record<string, any>).filter(([key]) => ["__textCompatibility", "__imageCompatibility"].includes(key))) },
       roles: model.roles,
       quality: model.quality,
       latency: model.latency,
@@ -191,7 +192,7 @@ export async function discoverProviderModels(input: ProviderConnectionInput) {
   const baseUrl = resolveEffectiveBaseUrl(input.baseUrl);
   const adapter = new OpenAICompatibleAdapter(baseUrl, input.apiKey);
   const models = await adapter.listModels();
-  const normalized = enrichModelEndpointSupport(normalizeDetectedModels(models)).map(model => {
+  const normalized = enrichModelEndpointSupport(withCloseAiImageCatalog(baseUrl, normalizeDetectedModels(models))).map(model => {
     const contract = resolveImageProtocol(baseUrl) === "evolink_tasks" ? evoLinkImageContract(model.modelId) : undefined;
     if (!contract) return model;
     const generic = !model.modelId.startsWith("mj-") && !model.modelId.endsWith("-layerize") && contract.required.every(key => ["model", "prompt", "image_urls"].includes(key));
@@ -220,7 +221,7 @@ export async function saveProviderConfig(
 ) {
   const baseUrl = resolveEffectiveBaseUrl(input.baseUrl);
   const discoveredModels = input.discoveredModels?.length
-    ? enrichModelEndpointSupport(input.discoveredModels)
+    ? enrichModelEndpointSupport(withCloseAiImageCatalog(baseUrl, input.discoveredModels))
     : (await discoverProviderModels({ ...input, baseUrl })).models;
   const discovered = {
     models: discoveredModels,

@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { logApiUsage } from "@/lib/monitor/api-usage";
-import { getRequestProviderCredentials } from "@/lib/services/provider-runtime";
 import type { AiMonitorContext } from "./provider-client";
 import { normalizeOpenAiBaseUrl, resolvedTextSettings, textEndpoint, type TextSettings } from "./text-protocol";
 import { nativeCompletion, nativeHeaders, nativeRequest, textHeaders } from "./native-text";
 export type TextCall = TextSettings & {
   apiKey: string; baseUrl: string; model: string; system: string; input: string;
-  images?: string[]; schema?: z.ZodType; timeoutMs: number; requestId?: string;
+  images?: string[]; schema?: z.ZodType; normalizeResponse?: (raw:unknown)=>unknown; timeoutMs: number; requestId?: string;
   monitor?: AiMonitorContext; signal?: AbortSignal; suppressUsageLog?: boolean; maxOutputTokens?: number;
 };
 export function buildTextRequest(input: TextCall) {
@@ -94,7 +93,6 @@ export async function callText(input: TextCall) {
   const timeout = AbortSignal.timeout(input.timeoutMs);
   const signal = input.signal ? AbortSignal.any([timeout, input.signal]) : timeout;
   let response: Response | undefined, body = "", payload: any, failure: unknown;
-  const costReservation = await getRequestProviderCredentials().agentBeforeDispatch?.();
   try {
     response = await fetch(endpoint, { method: "POST", redirect: "error", headers: { ...(input.monitor?.operation === "provider_connection_probe" ? { ...nativeHeaders("anthropic_messages", input.apiKey), ...nativeHeaders("gemini_native", input.apiKey) } : {}), ...textHeaders(input.baseUrl, protocol, input.apiKey), "Content-Type": "application/json", Accept: protocol === "responses" ? "text/event-stream, application/json" : "application/json" }, body: JSON.stringify(request), signal });
     body = await response.text();
@@ -107,7 +105,8 @@ export async function callText(input: TextCall) {
     }
     const result = parseTextResponse(body, protocol);
     payload = result.payload;
-    const parsed = input.schema ? input.schema.parse(JSON.parse(result.text)) : undefined;
+    const raw:unknown = input.schema ? JSON.parse(result.text) : undefined;
+    const parsed = input.schema?.parse(input.normalizeResponse ? input.normalizeResponse(raw) : raw);
     return { text: result.text, parsed };
   } catch (error) {
     failure = timeout.aborted && !input.signal?.aborted
@@ -116,7 +115,6 @@ export async function callText(input: TextCall) {
     throw failure;
   }
   finally {
-    if (costReservation) await getRequestProviderCredentials().agentAfterDispatch?.(costReservation, { model: input.model, responseBody: payload ? JSON.stringify(payload) : body, requestBody: request, statusCode: response?.status || 0, success: !failure });
     if (!input.suppressUsageLog) await logApiUsage({
       providerBaseUrl: baseUrl, endpoint, finalEndpoint: response?.url || endpoint, method: "POST", model: input.model,
       protocol, upstreamModel: typeof payload?.model === "string" ? payload.model : null,

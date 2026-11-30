@@ -74,6 +74,70 @@ test("catalog discovery retains returned GPT Image IDs and never invents missing
   assert.equal(calls, 2, "Only the two explicit catalog reads are sent");
 });
 
+test("CloseAI merges its marketplace only at the official root, keeps key provenance and saves older configurations", async t => {
+  const baseUrl = "https://api.openai-proxy.org/v1/";
+  const model = "gpt-image-2.6-sunburst";
+  const discovered = ["gpt-4.1", "gemini-nano-banana-2.1", "gpt-image-2-2026-04-21", "gpt-image-1"];
+  t.mock.method(globalThis, "fetch", async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    assert.equal(init?.method, "GET");
+    return Response.json({ data: discovered.map(id => ({ id })) });
+  });
+  const discover = (url: string) => providers.discoverProviderModels({ name: "mock", baseUrl: url, apiKey: "test-only" });
+  const initial = await discover(baseUrl);
+  const entries = new Map(initial.models.map(m => [m.modelId, m]));
+  assert.equal(entries.size, initial.models.length);
+  assert.equal(entries.size, 13);
+  assert.equal(entries.has("gpt-image-1"), false);
+  assert.equal(entries.get(model)?.capabilities.__closeAiCatalogOnly, true);
+  assert.equal(entries.get(model)?.endpointSupport?.imageEdit, "unknown");
+  assert.equal(entries.get("dall-e-3")?.roles.image_edit, false);
+  assert.equal(entries.get("dall-e-2")?.roles.image_edit, true);
+  assert.equal(initial.recommendations.heroImageModelId, "gpt-image-2-2026-04-21");
+  for (const url of ["https://api.openai-proxy.org.gateway.test/v1", "https://api.openai-proxy.org/custom/v1"]) {
+    assert.deepEqual((await discover(url)).models.map(m => m.modelId), discovered);
+  }
+  const { saveProviderDefaults } = await import("../lib/services/provider-defaults");
+  const old = await db.providerConfig.create({ data: { name: "Legacy CloseAI", baseUrl, apiKeyEncrypted: "", isActive: false } });
+  await assert.rejects(saveProviderDefaults(old.id, { imageEditModelId: "dall-e-3" }));
+  await assert.rejects(saveProviderDefaults(providerId, { imageEditModelId: model }));
+  const saved = await saveProviderDefaults(old.id, { heroImageModelId: model, detailImageModelId: model, imageEditModelId: model });
+  assert.equal(saved.models.length, 1);
+  assert.ok(saved.models[0].isDefaultHeroImage && saved.models[0].isDefaultDetailImage && saved.models[0].isDefaultImageEdit);
+  discovered.push(model);
+  const refreshed = await discover(baseUrl);
+  const fromKey = refreshed.models.filter(m => m.modelId === model);
+  assert.equal(fromKey.length, 1);
+  assert.equal(fromKey[0].capabilities.__closeAiCatalogOnly, undefined);
+});
+
+test("CloseAI sends exact marketplace IDs, accepted DALL·E fields and no requests for unsupported edits", async t => {
+  const { OpenAICompatibleAdapter } = await import("../lib/ai/adapters/openai-compatible");
+  const adapter = new OpenAICompatibleAdapter("https://api.openai-proxy.org", "test-only");
+  const sent: { url: string; body: Record<string, unknown> }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    sent.push({ url: String(url), body: init?.body instanceof FormData ? Object.fromEntries(init.body) : JSON.parse(String(init?.body)) });
+    return Response.json({ data: [{ b64_json: "AAAA" }] });
+  });
+  const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+3mWBWQAAAABJRU5ErkJggg==";
+  for (const model of ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-1.5-2025-12-16"]) {
+    await adapter.generateImage({ model, prompt: "mock" });
+    assert.equal(sent.at(-1)?.url, "https://api.openai-proxy.org/v1/images/generations");
+    assert.equal(sent.at(-1)?.body.model, model);
+    await adapter.editImage({ model, prompt: "mock", image });
+    assert.equal(sent.at(-1)?.url, "https://api.openai-proxy.org/v1/images/edits");
+    assert.equal(sent.at(-1)?.body.model, model);
+  }
+  await adapter.generateImage({ model: "dall-e-3", prompt: "mock", quality: "high", aspectRatio: "3:4" });
+  assert.deepEqual(sent.at(-1)?.body, { model: "dall-e-3", prompt: "mock", quality: "hd", size: "1024x1792", response_format: "b64_json", n: 1 });
+  await adapter.editImage({ model: "dall-e-2", prompt: "mock", image, size: "auto" });
+  assert.equal(sent.at(-1)?.body.size, "1024x1024");
+  assert.equal(sent.at(-1)?.body.quality, undefined);
+  const count = sent.length;
+  await assert.rejects(adapter.editImage({ model: "dall-e-3", prompt: "mock", image }));
+  await assert.rejects(adapter.editImage({ model: "dall-e-2", prompt: "mock", image, referenceImages: [image] }));
+  assert.equal(sent.length, count);
+});
+
 test("Gemini image catalog entries expose conversational editing without inventing models or mask support", async () => {
   const { normalizeDetectedModels } = await import("../lib/ai/capability-detector");
   const ids = ["gemini-nano-banana-2.1", "gemini-3-pro-image", "gemini-2.5-flash-image-preview", "vendor/gemini-3.1-flash-image", "gemini-3-flash", "imagen-4.0-generate-001"];
@@ -160,6 +224,12 @@ test("image profiles preserve working routes, survive catalog refresh and freeze
 test("official Gemini image transport uses native key headers and one request", async t => {
   const { OpenAICompatibleAdapter } = await import("../lib/ai/adapters/openai-compatible");
   let count = 0, ready = false;
+  const timers: number[] = [];
+  const originalSetTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", ((callback: (...args: any[]) => void, ms?: number, ...args: any[]) => {
+    timers.push(ms ?? 0);
+    return originalSetTimeout(callback, ms, ...args);
+  }) as typeof setTimeout);
   t.mock.method(globalThis, "fetch", async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
     count++; assert.equal(ready, true);
     assert.equal(String(url), "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image-preview:generateContent");
@@ -169,8 +239,24 @@ test("official Gemini image transport uses native key headers and one request", 
     return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: "AAAA" } }] } }] });
   });
   const adapter = new OpenAICompatibleAdapter("https://generativelanguage.googleapis.com/v1beta", credentials.apiKey);
-  const result = await adapter.editImage({ model: "models/gemini-3-pro-image-preview", prompt: "Edit", image: "data:image/png;base64,AAAA", beforeSubmit: async () => { ready = true; } });
+  const result = await adapter.editImage({ model: "models/gemini-3-pro-image-preview", prompt: "Edit", image: "data:image/png;base64,AAAA", timeoutMs: 123456, beforeSubmit: async () => { ready = true; } });
   assert.ok(result.b64Json || result.url); assert.equal(count, 1);
+  assert.ok(timers.includes(123456), "Gemini must honor the caller's deadline");
+  assert.ok(!timers.includes(90000), "Do not silently shorten a paid image request");
+});
+
+test("Gemini auto-size translation does not force portrait dimensions on its source image", async t => {
+  const { OpenAICompatibleAdapter } = await import("../lib/ai/adapters/openai-compatible");
+  const configs: any[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
+    configs.push(JSON.parse(String(init?.body)).generationConfig);
+    return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: "AAAA" } }] } }] });
+  });
+  const adapter = new OpenAICompatibleAdapter("https://proxy.test", "test-only");
+  await adapter.generateImageOnce({ model: "gemini-nano-banana-2.1", prompt: "Translate", size: "auto", referenceImages: ["data:image/png;base64,AAAA"] });
+  assert.equal(configs[0].imageConfig, undefined);
+  await adapter.generateImageOnce({ model: "gemini-nano-banana-2.1", prompt: "Square hero", size: "auto", aspectRatio: "1:1" });
+  assert.deepEqual(configs[1].imageConfig, { aspectRatio: "1:1" });
 });
 
 test("saved defaults drive the wire, snapshots keep A, new calls use B without preferring pinned models", async () => {
@@ -210,13 +296,11 @@ test("EvoLink image routing uses exact IDs, authenticated upload and read-only p
     assert.equal(init?.method, "GET"); assert.equal(persisted, true);
     return Response.json({ id: "async-task", status: "completed", result_data: [{ url: "https://result.test/image.png" }] });
   });
-  let modelDispatches = 0;
-  const evoCredentials = { ...credentials, baseUrl: "https://api.evolink.ai", agentBeforeDispatch: async () => { modelDispatches++; } };
+  const evoCredentials = { ...credentials, baseUrl: "https://api.evolink.ai" };
   const context = await runtime.runWithProviderCredentials(evoCredentials, () => providers.getProviderAdapter(providerId));
   assert.equal(providers.snapshotProvider(context.provider).imageProtocol, "evolink_tasks");
   const result = await runtime.runWithProviderCredentials(evoCredentials, () => context.adapter.editImage({ model: "gpt-image-2.5-flare", prompt: "edit", image: "data:image/png;base64,AA==", onUpstreamTask: async () => { persisted = true; } }));
   assert.equal(result.url, "https://result.test/image.png");
-  assert.equal(modelDispatches, 1, "file upload and polling are not additional model invocations");
   assert.equal(wire.filter(call => call.url.endsWith("images/generations")).length, 1);
   assert.equal(wire[1].body.model, "gpt-image-2.5-flare");
   assert.equal(wire.some(call => call.url.endsWith("images/edits")), false);

@@ -1,4 +1,5 @@
 import { validateUploadFiles } from "@/lib/storage/upload-limits";
+import { parseBase64DataUrl } from "./image-data-url";
 export interface Base64UploadPayload {
   fileName: string;
   mimeType: string;
@@ -6,8 +7,7 @@ export interface Base64UploadPayload {
 }
 
 export function stripDataUrlPrefix(value: string) {
-  const match = value.match(/^data:.+;base64,(.+)$/);
-  return match?.[1] ?? value;
+  return parseBase64DataUrl(value)?.data ?? value;
 }
 
 export async function fileToBase64Payload(file: File): Promise<Base64UploadPayload> {

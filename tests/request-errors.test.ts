@@ -8,6 +8,15 @@ test("workflow failures identify model, query and download recovery separately",
   assert.match(requestErrorMessage({ code: "IMAGE_RESULT_QUERY_FAILED", message: "fetch failed" }), /查询失败/);
   assert.match(requestErrorMessage({ code: "IMAGE_DOWNLOAD_FAILED", message: "fetch failed" }), /下载失败/);
 });
+
+test("provider balance failures explain the required action without exposing provider bodies", async () => {
+  for (const error of [{status:402,message:"Payment required"},new Error("402 Insufficient account balance for this request. Please top up at https://provider.invalid/private"),new Error("Insufficient account balance")]) {
+    const message=requestErrorMessage(error);
+    assert.match(message,/余额不足/);assert.match(message,/不会自动重试/);
+    assert.doesNotMatch(message,/https:|provider|private/);
+  }
+  await assert.rejects(readApiResponse(Response.json({success:false,error:{message:"Payment required"}},{status:402})),error=>error instanceof ApiRequestError && /余额不足/.test(error.message));
+});
 import { handleRouteError } from "../lib/utils/route";
 
 test("HTML gateways, empty responses and corrupt JSON produce actionable feedback without parser errors", async () => {

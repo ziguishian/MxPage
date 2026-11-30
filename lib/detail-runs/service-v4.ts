@@ -18,7 +18,11 @@ import { createXhsPromptPack, withXhsVisualMaster, type XhsPromptPack } from "./
 import { invokeStructured } from "./structured-model";
 import { InvalidStoryboard, storyboardIssue } from "./storyboard-validation";
 import { normalizeTypesetting, type V4TextBlock } from "./typesetting-v4";
-import { buildCommerceSystemPrompt } from "@/lib/ai/prompts/ecommerce-system";
+import { buildCommerceSystemPrompt, commerceBrandTranslationRules, commercePlanningRules, commerceDirectionRules, commerceCopywritingRules } from "@/lib/ai/prompts/ecommerce-system";
+import { commerceReferencePlanningRules, commerceReferenceDirectionRules } from "@/lib/ai/prompts/commerce-reference-patterns";
+import { retrieveCommerceReferences, type ReferenceSnapshot } from "@/lib/ai/commerce-reference-store";
+import { env } from "@/lib/utils/env";
+import path from "node:path";
 import { materializeImagePrompts } from "./image-prompts-v4";
 import { promptReviewSubmission, PromptReviewConflict, type PromptReview } from "./prompt-review";
 import { customerFacingCopy, cleanCustomerDirection, confirmedAnswerCopyRules } from "./customer-copy";
@@ -28,9 +32,10 @@ import { claimRunLease, RunHalted, RUN_LEASE_MS } from "./run-lease";
 import { isStructuredSchemaRejection, requestErrorMessage } from "@/lib/utils/request-error";
 import { networkErrorCode } from "@/lib/utils/network-error";
 import { incompleteSupplementalEstimates, missingFieldSchema, normalizeSupplementalQuestions, resolveSupplementalSubmission, supplementalInputInstructions, supplementalQuestionsFromFields, supplementalQuestionIssues, supplementalSuggestionsSchema, type StoredSupplementalQuestion } from "./supplemental-input";
+import { buildPageSetStrategy, CATEGORY_PROFILE_VERSION, compilePagePatternRules, PAGE_PATTERN_VERSION, normalizePageCategory, type PageSetStrategy } from "./page-patterns";
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-const active = ["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS"];
+const active = ["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS", "WAITING_SAMPLE_APPROVAL"];
 const SKIP_INPUT_PREFIX = "按现有信息继续；";
 const INPUT_STAGE_LABEL = "请确认商品补充信息";
 const SUGGESTION_TASK = "只生成三个逐题弹窗的问题及每题三个具体候选答案，不重做商品规划。questions[].fields 使用 requiredFields 中的原始字段 ID，合并分组时也必须包含所有原始 ID；补充的商品场景或人群问题可使用新字段 ID。";
@@ -56,12 +61,16 @@ const directionSchema = z.object({
   })).max(12) })).min(1).max(30),
 });
 const xhsPlanSchema = planSchema.extend({ post: socialPostSchema });
-type WorkflowPlan = z.infer<typeof planSchema> & { post?: z.infer<typeof socialPostSchema> };
+type WorkflowPlan = z.infer<typeof planSchema> & { post?: z.infer<typeof socialPostSchema>; pageSetStrategy?: PageSetStrategy };
 const imageReviewSchema = z.object({ passed: z.boolean(), issues: z.array(z.object({ kind: z.enum(["identity", "copy", "layout", "typography", "continuity"]), message: z.string().min(1).max(500), severity: z.enum(["warning", "error"]) })).max(10) });
 const setReviewSchema = z.object({ passed: z.boolean(), issues: z.array(z.object({ sectionIndexes: z.array(z.number().int().nonnegative()).min(1), message: z.string().min(1).max(500) })).max(8) });
 
 type RequestProgress = { state: "running" | "completed" | "uncertain" | "rejected"; requestId: string; error?: string; failureCode?: string; resultSource?: { url: string; mimeType?: string | null }; upstreamTask?: UpstreamImageTask };
 export type V4Checkpoint = {
+  pagePatternVersion?: string;
+  categoryProfileVersion?: string;
+  pageSetStrategy?: PageSetStrategy;
+  commerceReferences?: ReferenceSnapshot;
   promptReview?: PromptReview;
   taskTiming?: TaskTiming;
   requestTimings?: Record<string, RequestTiming>;
@@ -97,11 +106,8 @@ function isTimeout(error: unknown) {
   const value = error as { name?: string; code?: string; message?: string } | null;
   return /timeout|timed out|abort/i.test(`${value?.name || ""} ${value?.code || ""} ${value?.message || String(error)}`);
 }
-function checksComplete(cp: V4Checkpoint) {
-  return cp.images.length > 0 && cp.images.every(image => image.assetId && image.state === "checked" && image.check?.passed === true && !image.check.issues.some(issue => issue.severity === "error")) && cp.setReview?.passed === true && cp.setReview.issues.length === 0;
-}
-function hasResolvedReviewError(cp: V4Checkpoint) {
-  return ["IMAGE_REVIEW", "SET_REVIEW"].includes(cp.lastError?.stage || "") && cp.images.length > 0 && cp.images.every(image => image.assetId && image.check) && !!cp.setReview;
+function generationComplete(cp: V4Checkpoint) {
+  return cp.images?.length > 0 && cp.images.length === (cp.plan?.sections.length || cp.images.length) && cp.images.every(image => Boolean(image.assetId));
 }
 
 export async function getV4DetailRun(projectId: string, runId?: string) {
@@ -110,15 +116,18 @@ export async function getV4DetailRun(projectId: string, runId?: string) {
   if (!run) return null;
   const checkpoint = run.checkpoint as unknown as V4Checkpoint;
   const selectedImages = checkpoint.workflowVersion === 4 ? await prisma.pageSection.findMany({ where: { projectId }, orderBy: { order: "asc" }, select: { id: true, currentImageAssetId: true } }) : [];
-  const reviewAssets = checkpoint.setReviewAssetIds || checkpoint.images?.map(image => image.assetId);
-  const selectedImagesMatch = selectedImages.length === checkpoint.images?.length && selectedImages.every((section, index) => checkpoint.images[index]?.sectionId === section.id && section.currentImageAssetId === checkpoint.images[index]?.assetId && section.currentImageAssetId === reviewAssets?.[index]);
-  if (run.status === "COMPLETED" && checkpoint.workflowVersion === 4 && (!checksComplete(checkpoint) || !selectedImagesMatch)) {
-    await prisma.detailRun.updateMany({ where: { id: run.id, status: "COMPLETED", updatedAt: run.updatedAt }, data: { status: "PARTIAL", stage: checkpoint.setReview ? "图片已生成，部分需人工检查" : "图片已生成，质量检查未完成" } });
+  const selectedImagesReady = selectedImages.length === checkpoint.images?.length && selectedImages.every((section, index) => checkpoint.images[index]?.sectionId === section.id && !!section.currentImageAssetId);
+  const complete = generationComplete(checkpoint) && selectedImagesReady;
+  // Old quality-check failures no longer block a fully generated set. Keep
+  // historical reviews in the checkpoint; never label them as passed.
+  const idle = !workers.has(run.id) && !(run.leaseToken && run.leaseUntil && run.leaseUntil.getTime() > Date.now());
+  if (checkpoint.workflowVersion === 4 && idle && ((complete && ["COMPLETED", "PARTIAL", "FAILED", "INTERRUPTED"].includes(run.status) && (run.status !== "COMPLETED" || run.stage !== "图片生成已完成" || run.error)) || (!complete && run.status === "COMPLETED"))) {
+    await prisma.detailRun.updateMany({ where: { id: run.id, status: run.status, updatedAt: run.updatedAt }, data: { status: complete ? "COMPLETED" : "PARTIAL", stage: complete ? "图片生成已完成" : "部分图片未完成，已保留成功结果", ...(complete ? { error: null } : {}) } });
     run = await prisma.detailRun.findUniqueOrThrow({ where: { id: run.id } });
   }
   const safeCheckpoint = { ...checkpoint, ...(checkpoint.lastError ? { lastError: { ...checkpoint.lastError, message: requestErrorMessage({ message: checkpoint.lastError.message }) } } : {}) };
-  const resolvedReviewError = ["COMPLETED", "PARTIAL"].includes(run.status) && selectedImagesMatch && hasResolvedReviewError(checkpoint);
-  if (resolvedReviewError) safeCheckpoint.lastError = undefined;
+  const resolvedReviewError = checkpoint.workflowVersion === 4 && ["IMAGE_REVIEW", "SET_REVIEW"].includes(checkpoint.lastError?.stage || "");
+  if (resolvedReviewError || run.status === "COMPLETED") safeCheckpoint.lastError = undefined;
   if (run.status === "WAITING_INPUT" && checkpoint.workflowVersion === 4) {
     // Recheck saved candidates locally: a corrected validator must not leave an
     // old diagnostic blocking usable answers or require another paid request.
@@ -147,12 +156,11 @@ export async function createV4DetailRun(projectId: string, raw: unknown, credent
   if (!project.assets.length && input.mode !== "xhs") throw new Error("请先上传商品素材。");
   const { provider } = await getProviderAdapter();
   const planningModelId = selectModel(provider.models, "planning", undefined, project.assets.length > 0);
-  const analysisModelId = selectModel(provider.models, "analysis");
   const heroModelId = input.heroCount ? selectModel(provider.models, "hero") : undefined;
   const imageModelId = input.detailCount ? selectModel(provider.models, "detail") : heroModelId!;
   const providerSnapshot = snapshotProvider(provider);
   const xhsPromptPack = input.mode === "xhs" ? createXhsPromptPack(project.description || "") : undefined;
-  const checkpoint: V4Checkpoint = { workflowVersion: 4, stage: "PREPARE", images: [], imageReviews: {}, answers: [], attempts: {}, timings: {}, ...(input.mode !== "xhs" ? { promptReview: { revision: 0, pages: [] } } : {}) };
+  const checkpoint: V4Checkpoint = { workflowVersion: 4, stage: "PREPARE", images: [], imageReviews: {}, answers: [], attempts: {}, timings: {}, ...(input.mode !== "xhs" ? { promptReview: { revision: 0, pages: [] }, pagePatternVersion: PAGE_PATTERN_VERSION, categoryProfileVersion: CATEGORY_PROFILE_VERSION } : {}) };
   let run;
   try {
     run = await prisma.$transaction(async tx => {
@@ -162,7 +170,7 @@ export async function createV4DetailRun(projectId: string, raw: unknown, credent
       const same = await tx.detailRun.findUnique({ where: { projectId_idempotencyKey: { projectId, idempotencyKey: input.idempotencyKey } } });
       if (same) return same;
       if (await tx.detailRun.findFirst({ where: { projectId, OR: [{ status: { in: active } }, { leaseToken: { not: null }, leaseUntil: { gt: new Date() } }] } })) throw new Error("当前项目仍有任务或已发出的请求正在收尾，请稍后继续。");
-      return tx.detailRun.create({ data: { projectId, idempotencyKey: input.idempotencyKey, input: json({ ...input, workflowVersion: 4, planningModelId, analysisModelId, heroModelId, imageModelId, providerSnapshot, xhsPromptPack }), checkpoint: json(checkpoint), leaseUntil: new Date(Date.now() + 60000) } });
+      return tx.detailRun.create({ data: { projectId, idempotencyKey: input.idempotencyKey, input: json({ ...input, workflowVersion: 4, planningModelId, heroModelId, imageModelId, providerSnapshot, xhsPromptPack }), checkpoint: json(checkpoint), leaseUntil: new Date(Date.now() + 60000) } });
     });
   } catch (error) {
     // Two browser retries can pass the read above at the same time. Treat the
@@ -252,8 +260,6 @@ export async function controlV4DetailRun(projectId: string, runId: string, actio
   if (legacyRequests) {
     if (uncertainStage === "PLAN" && !cp.plan) rememberUncertain("PLAN");
     if (uncertainStage === "ART_DIRECTION" && !cp.artDirection) rememberUncertain("ART_DIRECTION");
-    if (uncertainStage === "IMAGE_REVIEW") for (const image of cp.images.filter(image => image.assetId && !image.check)) rememberUncertain(`IMAGE_REVIEW:${image.sectionId}`);
-    if (uncertainStage === "SET_REVIEW" && !cp.setReview && !cp.setReviewGroups) rememberUncertain("SET_REVIEW:0");
   }
   for (const request of Object.values(cp.requests)) if (request.state === "running") request.state = "uncertain";
   for (const image of cp.images) if (image.state === "generating") image.state = "uncertain";
@@ -263,7 +269,7 @@ export async function controlV4DetailRun(projectId: string, runId: string, actio
   if (recoverImagesOnly && (!cp.plan || !cp.artDirection)) throw new Error("缺少已保存的规划或分镜，不能仅恢复图片。");
   // One click grants a single new attempt only for requests already uncertain at that click.
   cp.retryAuthorized = retryUncertain ? [
-    ...Object.entries(cp.requests).filter(([key, request]) => request.state === "uncertain" && !key.startsWith("GENERATE:")).map(([key]) => key),
+    ...Object.entries(cp.requests).filter(([key, request]) => request.state === "uncertain" && ["PLAN", "ART_DIRECTION", "INPUT_SUGGESTIONS"].includes(key)).map(([key]) => key),
     ...cp.images.filter(image => !image.assetId && image.state === "uncertain" && image.correctionCount < 1).map(image => `GENERATE:${image.sectionId}`),
   ] : [];
   if (action === "resume" && retryArtDirection) {
@@ -387,17 +393,40 @@ async function executeV4(runId: string) {
     const images = await Promise.all(productImages.map(a => imageData(a.id, projectId)));
     const visualImages = [...images, ...await Promise.all(styleImages.map(a => imageData(a.id, projectId)))];
     const referenceRoles = styleImages.length ? `参考图片按顺序：前${images.length}张是唯一商品身份与外观证据；其后${styleImages.length}张仅为风格参考，用于光线、色调、构图、细节放大和信息密度。风格参考中的文字、承诺、规格、商品结构不可作为事实或照抄；商品结构以原始商品图为准。` : "";
+    const requestedSize = (input.imageSettings as { size?: string } | undefined)?.size;
+    const imageFormatRules = requestedSize && requestedSize !== "auto"
+      ? `实际输出尺寸为${requestedSize}，构图匹配该尺寸，不额外指定冲突比例。`
+      : "HERO实际为1:1；DETAIL实际为3:4。逐页按sectionSlots.kind使用对应画幅，不写9:16。";
+    // Freeze retrieval before the first paid request. Resumes reuse exactly this
+    // snapshot; legacy completed planning and approved prompts are not rewritten.
+    if (input.mode !== "xhs" && !cp.commerceReferences && !cp.plan && !cp.requests.PLAN) {
+      cp.commerceReferences = retrieveCommerceReferences(`${current.name}\n${current.description || ""}\n${userInstruction}`, {
+        databasePath: path.resolve(env.STORAGE_ROOT, "reference-library", "commerce-vectors.sqlite"),
+      });
+      await persist();
+    }
+    const patternEnabled = input.mode !== "xhs" && cp.pagePatternVersion === PAGE_PATTERN_VERSION;
+    const snapshotData = (current.modelSnapshot || {}) as { commerceCategory?: string; creationBrief?: { category?: string } };
+    let pageSetStrategy = patternEnabled
+      ? cp.pageSetStrategy || buildPageSetStrategy(snapshotData.commerceCategory || snapshotData.creationBrief?.category || "everyday", input.heroCount, input.detailCount)
+      : undefined;
+    if (pageSetStrategy && !cp.pageSetStrategy) {
+      cp.pageSetStrategy = pageSetStrategy;
+      await persist();
+    }
+    const commerceSystemBase = `${buildCommerceSystemPrompt(current.platform, ["hero_search", "feature_proof", "lifestyle", "material_closeup", "specification", "trust", "summary"])}\n${commerceBrandTranslationRules}\n设计方法数据 commerceReferenceLibrary（本地向量检索的有限候选，仅参考，不是商品证据；空结果时自行设计）：${JSON.stringify(cp.commerceReferences ?? { cases: [] })}`;
+    const commerceSystem = `${commerceSystemBase}${pageSetStrategy ? `\n${compilePagePatternRules(pageSetStrategy)}` : ""}`;
     await begin("PLAN");
     const description = input.xhsPromptPack?.brief ?? current.description;
     const evidenceCatalog = [
       { id: "user_description", kind: "description", text: description || "" },
       ...productImages.map(asset => ({ id: asset.id, kind: asset.type, fileName: asset.fileName })),
     ];
-    const sectionSlots = Array.from({ length: input.heroCount + input.detailCount }, (_, sectionIndex) => ({ sectionIndex, kind: sectionIndex < input.heroCount ? "HERO" : "DETAIL" }));
+    const sectionSlots = pageSetStrategy?.sections || Array.from({ length: input.heroCount + input.detailCount }, (_, sectionIndex) => ({ sectionIndex, kind: sectionIndex < input.heroCount ? "HERO" : "DETAIL" }));
     const coverageRules = input.mode === "xhs" ? "小红书图文仅按用户主题与配图数量创作，不要求电商八类内容覆盖；contentCoverage返回空数组。" : input.detailCount === 0
       ? "用户选择0张详情图，只生成指定数量的HERO，不得补充DETAIL。contentCoverage可引用承载对应内容的HERO下标；超出主图范围的模块标记not_applicable并说明用户仅要求主图，不因缺少详情图而要求补充信息。"
       : `${input.heroCount === 0 ? "用户选择0张主图，只生成指定数量的DETAIL，不得补充HERO。\n" : ""}${contentCoverageInstructions}`;
-    const planInput = JSON.stringify({ productName: current.name, description, platform: current.platform, language: input.language, userInstruction, answers: cp.answers, confirmedSupplementalAnswers: cp.confirmedSupplementalAnswers, evidenceCatalog, requestedHeroCount: input.heroCount, requestedDetailCount: input.detailCount, sectionSlots, contentCoverageRules: coverageRules, supplementalInputRules: supplementalInputInstructions });
+    const planInput = JSON.stringify({ productName: current.name, description, platform: current.platform, language: input.language, userInstruction, answers: cp.answers, confirmedSupplementalAnswers: cp.confirmedSupplementalAnswers, evidenceCatalog, requestedHeroCount: input.heroCount, requestedDetailCount: input.detailCount, sectionSlots, pageSetStrategy, referenceRoles, imageFormatRules, contentCoverageRules: coverageRules, supplementalInputRules: supplementalInputInstructions });
     const confirmedEstimates = cp.confirmedSupplementalAnswers?.some(answer => answer.basis === "model_estimate") === true;
     let plan = cp.plan;
     const requestPlanSchema: z.ZodType<WorkflowPlan> = input.mode === "xhs" ? xhsPlanSchema : planSchema;
@@ -405,12 +434,17 @@ async function executeV4(runId: string) {
     // headers early while still generating; allow three minutes for completion.
     if (!plan) plan = await requestOnce("PLAN", requestId => invokeStructured({ ...textSettings(input.providerSnapshot || {}), apiKey, baseUrl: provider.baseUrl, model: input.planningModelId, schema: requestPlanSchema, system: input.mode === "xhs"
       ? `${input.xhsPromptPack?.planning || ""}\n你是小红书图文规划模型。只返回 JSON。按用户主题创作标题、正文、3–8个标签和恰好${input.detailCount}张3:4竖版配图的完整文案，全部 sections.kind 为 DETAIL，不生成 HERO。post 包含 title、caption、hashtags、language，遵守用户字数与语言要求；productName 是主题名。不要编造个人经历、事实数据、品牌功效或来源。普通知识/插画创作不需要商品材质、尺寸等参数，contentCoverage 返回空数组，不套用电商详情页八模块。只有确实阻止主题创作的信息才列入 missingFields；无需补充则为空。sections[].copy 写该图可见的完整文字，evidence 只用 evidenceCatalog 内的 ID。`
-      : `${buildCommerceSystemPrompt(current.platform, ["hero_search", "feature_proof", "lifestyle", "material_closeup", "specification", "trust", "summary"])}\n你是商品规划模型。只返回 JSON。写出有证据的商品事实、买家价值和完整的逐屏内容；未知字段放入 missingFields，不要设计字体、背景或工具调用。sections[].copy 是最终需要呈现的完整文案，包含标题、解释、标签与已知参数，每条独立文案换行，不写Markdown装饰或制作说明，不用只有标题的提纲代替内容。\n${input.detailCount === 0 ? coverageRules : "完整详情任务的 contentCoverage 逐项交代八类内容：covered 必须引用真实承载该内容的详情页下标（全套从0开始，不能只引用HERO）；needs_input 写明具体缺失资料；not_applicable 写明产品或用户范围依据。少屏可以合并内容模块，不允许用“简洁”“留白”作为省略理由。缺失的用户要求应进入missingFields。"}\n证据引用规则：sections[].evidence 只能填写 evidenceCatalog 中的 id（user_description 或真实资产 ID），不要填写自然语言证据句。`, input: planInput, images, timeoutMs: 180000, maxAttempts: 1, requestId, monitor: { projectId, runId, operation: "v4_plan" } }), result => { cp.plan = result; });
+      : `${commerceSystem}\n你是商品规划模型。只返回 JSON。写出有证据的商品事实、买家价值和完整的逐屏内容；未知字段放入 missingFields，不要设计字体、背景或工具调用。sections[].copy 是最终需要呈现的完整文案，包含标题与该页必要的新信息，每条独立文案换行；标签只用于尚未表达的参数，不要求重复标题已有事实，不写Markdown装饰或制作说明，场景与外观页允许copy只有一个成稿标题，购买理由与视觉证明写在objective；不要为凑齐副标题和正文复述画面。\n${commercePlanningRules}\n${commerceReferencePlanningRules}\n${input.detailCount === 0 ? coverageRules : "完整详情任务的 contentCoverage 逐项交代八类内容：covered 必须引用真实承载该内容的详情页下标（全套从0开始，不能只引用HERO）；needs_input 写明具体缺失资料；not_applicable 写明产品或用户范围依据。少屏可以合并内容模块，可见外观与用途可以由画面承载，contentCoverage.reason说明视觉承载方式；不能遗漏影响选购的参数或必要使用限定。缺失的用户要求应进入missingFields。"}\n证据引用规则：sections[].evidence 只能填写 evidenceCatalog 中的 id（user_description 或真实资产 ID），不要填写自然语言证据句。\n${commerceCopywritingRules}`, input: planInput, images: input.mode === "xhs" ? images : visualImages, timeoutMs: 180000, maxAttempts: 1, requestId, monitor: { projectId, runId, operation: "v4_plan" } }), result => { cp.plan = result; });
     if (!plan) throw new Error("规划结果为空");
     if (confirmedEstimates) plan = { ...plan, sections: plan.sections.map(section => ({ ...section, title: customerFacingCopy(section.title) || "商品信息", copy: customerFacingCopy(section.copy) })) };
     const expected = input.heroCount + input.detailCount;
     const countIssues = [plan.sections.filter(s => s.kind === "HERO").length !== input.heroCount ? `HERO 数量必须为 ${input.heroCount}` : "", plan.sections.filter(s => s.kind === "DETAIL").length !== input.detailCount ? `DETAIL 数量必须为 ${input.detailCount}` : ""].filter(Boolean);
     if (countIssues.length) throw new Error(countIssues.join("；"));
+    if (pageSetStrategy) {
+      pageSetStrategy = buildPageSetStrategy(normalizePageCategory(plan.category), input.heroCount, input.detailCount);
+      cp.pageSetStrategy = pageSetStrategy;
+      plan = { ...plan, pageSetStrategy };
+    }
     // Models sometimes return a useful evidence description instead of the
     // requested source ID. Keep that description grounded by mapping it to
     // the only valid source categories before the strict local check.
@@ -488,8 +522,9 @@ async function executeV4(runId: string) {
     });
     await end("PLAN");
     await begin("ART_DIRECTION");
+    const directionCommerceSystem = `${commerceSystemBase}${pageSetStrategy ? `\n${compilePagePatternRules(pageSetStrategy)}` : ""}`;
     const requestDirectionSchema = directionSchema.extend({ sections: directionSchema.shape.sections.length(expected) });
-    const art = cp.artDirection ?? await requestOnce("ART_DIRECTION", requestId => invokeStructured({ ...textSettings(input.providerSnapshot || {}), apiKey, baseUrl: provider.baseUrl, model: input.planningModelId, schema: requestDirectionSchema, system: input.xhsPromptPack?.artDirection || `${buildCommerceSystemPrompt(current.platform, ["hero_search", "feature_proof", "lifestyle", "material_closeup", "specification", "trust", "summary"])}\n${confirmedAnswerCopyRules}\n你是视觉分镜模型。只返回完整 JSON。根据完整内容任务设计每张图的构图、光线、场景、文字和信息模块，sectionIndex必须对应规划从0开始的下标。plan.sections[].copy 是内容基础，可以自然润色标题、调整句式、标点和换行，无需逐字复刻；保持完整买家信息、参数标签、数值、单位和尺寸表，不把完整页面简化成只有标题。不要删除页面，不要编造规格。每张最终prompt必须完整描述主体、镜头、环境、光线、配色、细节/信息模块与排版，最终可见文字以textBlocks为准；不能只写标题或依赖前一张图。按内容安排场景、微距、标注、信息图与规格表，避免所有页面同一背景加整件产品。`, input: JSON.stringify({ plan, expectedSectionCount: expected, sectionSlots, sectionIndexRule: "Return exactly one section per slot, with unique sectionIndex from 0 to expectedSectionCount - 1. Do not merge or omit slots.", platform: current.platform, language: input.language, userInstruction, referenceRoles, brief: input.xhsPromptPack?.brief }), images: visualImages, timeoutMs: Math.max(90000, Math.min(180000, expected * 15000)), maxAttempts: 1, requestId, monitor: { projectId, runId, operation: "v4_art_direction" } }).catch(error => { if (error instanceof z.ZodError) throw new InvalidStoryboard(`视觉分镜结构不合格，需要 ${expected} 张完整分镜。请确认后仅重试分镜，已完成规划会保留。`); throw error; }), result => { cp.artDirection = result; });
+    const art = cp.artDirection ?? await requestOnce("ART_DIRECTION", requestId => invokeStructured({ ...textSettings(input.providerSnapshot || {}), apiKey, baseUrl: provider.baseUrl, model: input.planningModelId, schema: requestDirectionSchema, system: input.xhsPromptPack?.artDirection || `${directionCommerceSystem}\n${confirmedAnswerCopyRules}\n${commerceDirectionRules}\n${commerceReferenceDirectionRules}\n你是视觉分镜模型。只返回完整 JSON。根据完整内容任务设计每张图的构图、光线、场景、文字和信息模块，sectionIndex必须对应规划从0开始的下标。plan.sections[].copy 是内容基础，可以自然润色标题、调整句式、标点和换行，无需逐字复刻；保持完整独立买家信息、必要参数含义、数值、单位和尺寸表；同一事实已在标题表达时不必再保留重复标签，场景与外观页允许只保留一个title文字块，用完整分镜承接购买理由；副标题和正文均可省略，不为补版面扩写。不要删除页面，不要编造规格。每张最终prompt必须完整描述主体、镜头、环境、光线、配色、细节/信息模块与排版，最终可见文字以textBlocks为准；不能只写标题或依赖前一张图。按内容安排场景、微距、标注、信息图与规格表，避免所有页面同一背景加整件产品。\n${commerceCopywritingRules}\n最终成稿检查：偏好标题中已有香调时，只保留蜡材支持句，不再输出香调标签。使用时长以一个句子承载建议单次时长和非总寿命区别。prompt中的文字必须来自整理后的textBlocks，不再复制plan.copy。`, input: JSON.stringify({ plan, expectedSectionCount: expected, sectionSlots, pageSetStrategy, sectionIndexRule: "Return exactly one section per slot, with unique sectionIndex from 0 to expectedSectionCount - 1. Do not merge or omit slots.", platform: current.platform, language: input.language, userInstruction, referenceRoles, imageFormatRules, brief: input.xhsPromptPack?.brief }), images: visualImages, timeoutMs: Math.max(90000, Math.min(180000, expected * 15000)), maxAttempts: 1, requestId, monitor: { projectId, runId, operation: "v4_art_direction" } }).catch(error => { if (error instanceof z.ZodError) throw new InvalidStoryboard(`视觉分镜结构不合格，需要 ${expected} 张完整分镜。请确认后仅重试分镜，已完成规划会保留。`); throw error; }), result => { cp.artDirection = result; });
     const savedSections = await prisma.pageSection.findMany({ where: { projectId, sectionKey: { in: plan.sections.map((_, index) => `v4-${index}`) } }, orderBy: { order: "asc" } });
     const artIssue = storyboardIssue(art.sections, expected);
     if (artIssue) throw new InvalidStoryboard(artIssue);
@@ -560,7 +595,12 @@ async function executeV4(runId: string) {
           });
           if (source.url) { cp.requests![key].resultSource = { url: source.url }; await persist(); }
           const asset = await saveGeneratedImage({ projectId, sectionId: section.id, prompt: section.visualPrompt, source, metadata: { runId, requestId, workflowVersion: 4 } });
-          await lease.transaction(async tx => { await tx.pageSection.update({ where: { id: section.id }, data: { currentImageAssetId: asset.id, status: "SUCCESS" } }); }, true);
+          await lease.transaction(async tx => {
+            const last = await tx.sectionVersion.findFirst({ where: { sectionId: section.id }, orderBy: { versionNumber: "desc" } });
+            await tx.sectionVersion.updateMany({ where: { sectionId: section.id }, data: { isActive: false } });
+            await tx.sectionVersion.create({ data: { sectionId: section.id, imageAssetId: asset.id, versionNumber: (last?.versionNumber ?? 0) + 1, promptSnapshot: { prompt: section.visualPrompt }, copySnapshot: { copy: section.copy }, isActive: true } });
+            await tx.pageSection.update({ where: { id: section.id }, data: { currentImageAssetId: asset.id, status: "SUCCESS" } });
+          }, true);
           return asset;
         }, asset => { progress.assetId = asset.id; progress.state = "generated"; });
       } catch (error) {
@@ -583,67 +623,20 @@ async function executeV4(runId: string) {
     if (cp.recoverImagesOnly) {
       cp.recoverImagesOnly = false;
       cp.retryAuthorized = [];
-      if (!cp.images.some(image => !image.assetId)) cp.lastError = undefined;
-      cp.stage = "PARTIAL";
+      const complete = generationComplete(cp);
+      if (complete) cp.lastError = undefined;
+      cp.stage = complete ? "COMPLETED" : "PARTIAL";
       cp.taskTiming = touchTiming(cp.taskTiming!, true);
-      await lease.transaction(async tx => { await tx.detailRun.update({ where: { id: runId }, data: { status: "PARTIAL", stage: "已有图片恢复结束，未发起模型生成或质量检查", error: cp.lastError?.message || null, checkpoint: json(cp) } }); });
+      await lease.transaction(async tx => { await tx.detailRun.update({ where: { id: runId }, data: { status: complete ? "COMPLETED" : "PARTIAL", stage: complete ? "图片已全部恢复" : "部分图片仍待补全", error: cp.lastError?.message || null, checkpoint: json(cp) } }); });
       return;
     }
-    await begin("IMAGE_REVIEW");
-    for (const progress of cp.images.filter(i => i.assetId && i.state === "generated")) {
-      try {
-        const reviewImage = await imageData(progress.assetId!, projectId);
-        await requestOnce(`IMAGE_REVIEW:${progress.sectionId}`, requestId => invokeStructured({ ...textSettings(input.providerSnapshot || {}), apiKey, baseUrl: provider.baseUrl, model: input.analysisModelId || input.planningModelId, schema: imageReviewSchema, system: `你是图片质检模型。只返回 JSON。如有 approvedPrompt，以其中用户确认的构图和画面文字为准，不要求恢复原分镜的措辞；商品事实仍须核对。检查商品一致性、事实准确性、排版可读性、构图和连续性，只报告实际问题。标题同义改写、标点和换行差异不算缺陷；不要逐字对照规划文案，关注事实、参数、完整信息和可读性。${confirmedAnswerCopyRules}缺少内部来源说明不算图片缺陷。`, input: JSON.stringify({ approvedPrompt: cp.promptReview?.approvedAt ? sections.find(s => s.id === progress.sectionId)?.visualPrompt : undefined, section: sections.find(s => s.id === progress.sectionId)?.title, plan: cp.plan, art: cp.artDirection?.sections.find(s => s.sectionIndex === sections.find(s => s.id === progress.sectionId)?.order) }), images: [reviewImage], timeoutMs: 45000, maxAttempts: 1, requestId, monitor: { projectId, sectionId: progress.sectionId, runId, operation: "v4_image_review" } }), review => {
-          const result = { ...review, passed: review.passed && !review.issues.some(issue => issue.severity === "error") };
-          progress.check = result; progress.state = "checked"; cp.imageReviews[progress.sectionId] = result;
-        });
-      } catch (error) {
-        if (error instanceof RunHalted) throw error;
-        cp.lastError = { stage: "IMAGE_REVIEW", code: isTimeout(error) ? "TIMEOUT" : "REVIEW_FAILED", message: requestErrorMessage(error, "图片检查未完成，图片已保留，请人工核对。"), retryable: false }; await persist();
-      }
-    }
-    await end("IMAGE_REVIEW");
-    await begin("SET_REVIEW");
-    const assetIds = cp.images.map(image => image.assetId || "");
-    if (cp.setReviewAssetIds && JSON.stringify(cp.setReviewAssetIds) !== JSON.stringify(assetIds)) cp.setReview = undefined;
-    cp.setReviewGroups ??= {};
-    if (cp.images.length && assetIds.every(Boolean) && !cp.setReview) {
-      // Overlap one image between groups so every adjacent page boundary is checked.
-      const groups: string[] = [];
-      for (let start = 0; start < cp.images.length; start += 11) {
-        const key = `SET_REVIEW:${start}`;
-        groups.push(key);
-        const reviewImages = cp.images.slice(start, start + 12);
-        const groupAssets = reviewImages.map(image => image.assetId!);
-        const saved = cp.setReviewGroups[key];
-        if (!saved || JSON.stringify(saved.assetIds) !== JSON.stringify(groupAssets)) {
-          if (saved) { delete cp.setReviewGroups[key]; delete cp.requests![key]; }
-          try {
-            const groupImages = await Promise.all(reviewImages.map(image => imageData(image.assetId!, projectId)));
-            // Full-plan visual checks need the same bounded wait as planning; timeout still requires explicit retry.
-            await requestOnce(key, requestId => invokeStructured({ ...textSettings(input.providerSnapshot || {}), apiKey, baseUrl: provider.baseUrl, model: input.analysisModelId || input.planningModelId, schema: setReviewSchema, system: `你是整套页面检查模型。只返回 JSON。如有 approvedPrompts，以其中用户确认的构图和画面文字为准，不要求恢复原分镜的措辞；商品事实仍须核对。标题同义改写、标点和换行差异不算缺陷；只检查意思丢失、错误参数或不可读文字。依据plan.contentCoverage和逐屏copy检查实际图片的信息覆盖、商品一致性、重复构图、文字与连续性。imageOrder 给出本组图片的全套 sectionIndex，issues.sectionIndexes 必须引用这些全套下标。超过12张时分组检查，本组看不到的图片不要猜测。视觉统一不能以删除内容换取；只有内容错误、遮挡或不可读才指出具体问题。不删除图片，不要求全套改成纯色背景。${confirmedAnswerCopyRules}缺少内部来源说明不算图片缺陷。`, input: JSON.stringify({ approvedPrompts: cp.promptReview?.approvedAt ? cp.promptReview.pages : undefined, plan: cp.plan, artDirection: cp.artDirection, imageOrder: reviewImages.map((image, index) => ({ sectionIndex: start + index, title: image.title })) }), images: groupImages, timeoutMs: 180000, maxAttempts: 1, requestId, monitor: { projectId, runId, operation: "v4_set_review" } }), result => { cp.setReviewGroups![key] = { assetIds: groupAssets, result }; });
-          } catch (error) {
-            if (error instanceof RunHalted) throw error;
-            cp.lastError = { stage: "SET_REVIEW", code: isTimeout(error) ? "TIMEOUT" : "REVIEW_FAILED", message: requestErrorMessage(error, "整套检查未完成，图片已保留，请人工核对。"), retryable: false }; await persist();
-          }
-        }
-        if (start + 12 >= cp.images.length) break;
-      }
-      if (groups.every(key => JSON.stringify(cp.setReviewGroups![key]?.assetIds) === JSON.stringify(assetIds.slice(Number(key.split(":")[1]), Number(key.split(":")[1]) + 12)))) {
-        const results = groups.map(key => cp.setReviewGroups![key].result);
-        cp.setReview = { passed: results.every(result => result.passed && !result.issues.length), issues: results.flatMap(result => result.issues) };
-        cp.setReviewAssetIds = assetIds;
-      }
-    }
-    await end("SET_REVIEW");
-    const complete = checksComplete(cp);
-    const reviewPending = cp.images.some(image => image.assetId && !image.check) || !cp.setReview;
+    const complete = generationComplete(cp);
     cp.retryAuthorized = [];
-    if (complete || hasResolvedReviewError(cp)) cp.lastError = undefined;
+    if (complete) cp.lastError = undefined;
     cp.stage = complete ? "COMPLETED" : "PARTIAL";
     cp.taskTiming = touchTiming(cp.taskTiming!, true);
     await lease.transaction(async tx => { await tx.detailRun.update({ where: { id: runId }, data: {
-      status: complete ? "COMPLETED" : "PARTIAL", stage: complete ? "生成与检查已完成" : cp.images.some(image => !image.assetId) ? "部分图片未完成，已保留成功结果" : reviewPending ? "图片已生成，质量检查未完成" : "图片已生成，部分需人工检查",
+      status: complete ? "COMPLETED" : "PARTIAL", stage: complete ? "图片生成已完成" : "部分图片未完成，已保留成功结果",
       error: cp.lastError?.message ?? null, checkpoint: json(cp),
     } }); });
   } catch (error) {

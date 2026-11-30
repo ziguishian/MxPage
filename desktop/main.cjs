@@ -9,14 +9,12 @@ const { spawn } = require("child_process");
 const { app, BrowserWindow, dialog, shell } = require("electron");
 
 const { toSqliteFileUrl } = require("../scripts/runtime-paths.cjs");
-const { createAgentBroker } = require("./agent-broker.cjs");
 
 let mainWindow = null;
 let splashWindow = null;
 let serverProcess = null;
 let serverUrl = null;
 let isQuitting = false;
-let agentBroker = null;
 
 function getWindowIcon() {
   return app.isPackaged
@@ -216,7 +214,6 @@ async function startNextServer(runtime) {
     windowsHide: true,
     stdio: ["ignore", "pipe", "pipe", "ipc"],
   });
-  agentBroker.attach(serverProcess);
 
   let serverErrors = "";
 
@@ -443,7 +440,6 @@ async function shutdownServerProcess() {
 
 async function bootstrapDesktopApp() {
   console.time("desktop:total");
-  agentBroker = createAgentBroker({ getWindow: () => mainWindow, getServerUrl: () => serverUrl });
 
   createSplashWindow();
   updateSplashStatus("正在准备本地运行环境...");
@@ -471,7 +467,6 @@ async function bootstrapDesktopApp() {
 
 app.on("before-quit", async () => {
   isQuitting = true;
-  await agentBroker?.close();
   await shutdownServerProcess();
 });
 

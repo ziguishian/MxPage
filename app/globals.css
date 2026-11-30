@@ -203,3 +203,55 @@ textarea:disabled {
 @media (hover: none) {
   .project-card-overlay { opacity: 1; }
 }
+
+/* Shared chrome for the five single-product workspaces. */
+.flow-page { display: grid; align-content: start; gap: 1.25rem; min-width: 0; }
+.flow-activity { position: sticky; top: .5rem; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .75rem; padding: 1rem; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); }
+.flow-activity-track { position: absolute; inset: auto 0 0; height: 2px; background: hsl(var(--muted)); }
+.flow-activity-track i { display: block; width: 28%; height: 100%; background: currentColor; opacity: .55; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow-activity-track i { animation: flow-travel 1.8s ease-in-out infinite; }
+  .flow-page { animation: flow-enter .2s ease-out; }
+}
+@keyframes flow-travel { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
+@keyframes flow-enter { from { opacity: .55; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.flow-steps { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border-bottom: 1px solid hsl(var(--border)); }
+.flow-steps li > * { display: flex; justify-content: center; align-items: center; gap: .55rem; min-height: 3rem; border-bottom: 3px solid transparent; font-size: .875rem; color: hsl(var(--muted-foreground)); }
+.flow-steps a:hover { background: hsl(var(--accent)); }
+.flow-steps [aria-current="step"] > * { border-color: currentColor; font-weight: 650; color: hsl(var(--foreground)); }
+.flow-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-top: .25rem; }
+.flow-heading h1 { font-size: clamp(1.6rem, 2.4vw, 2.4rem); line-height: 1.2; font-weight: 700; letter-spacing: -.035em; }
+.flow-heading p { font-size: .875rem; color: hsl(var(--muted-foreground)); }
+.flow-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-top: 1px solid hsl(var(--border)); padding-top: 1rem; }
+.flow-upload-grid, .flow-product-grid, .flow-proof-grid, .flow-results-grid { display: grid; align-items: start; gap: 1.25rem; min-width: 0; }
+.flow-panel { min-width: 0; border: 1px solid hsl(var(--border)); border-radius: var(--radius); padding: 1.25rem; background: hsl(var(--card)); }
+.flow-panel h2 { font-weight: 650; font-size: 1.075rem; }
+.flow-upload-canvas { position: relative; display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center; width: 100%; aspect-ratio: 1; min-width: 0; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--muted) / .55); }
+.flow-results-grid .mx-phone-device { max-width: clamp(230px, calc((100dvh - 20rem) / 2), 355px); }
+.flow-results-grid .image-generation-loading { background: hsl(var(--background)); backdrop-filter: none; }
+.flow-results-grid .image-generation-dots,
+.flow-results-grid .image-generation-caption::before { display: none; }
+.flow-results-grid .image-generation-caption::after {
+  content: "";
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: .75rem auto 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-results-grid .image-generation-caption::after { animation: none; }
+}
+@media (min-width: 960px) {
+  .flow-proof-grid, .flow-results-grid { grid-template-columns: minmax(0,1fr) minmax(240px,31%); }
+  .flow-upload-grid { grid-template-columns: minmax(0,2fr) minmax(0,1fr); align-items: stretch; }
+  .flow-upload-grid > aside { contain: size; }
+  .flow-product-grid { grid-template-columns: minmax(0,.85fr) minmax(0,1.4fr); }
+}
+@media (max-width: 640px) {
+  .flow-steps li > * { flex-direction: column; gap: .3rem; min-height: 3.5rem; font-size: .7rem; }
+  .flow-panel { padding: 1rem; }
+}
