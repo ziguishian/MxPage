@@ -1,6 +1,6 @@
 {
   "name": "mxpage",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": false,
   "description": "MxPage AI e-commerce detail page generation and editing workspace",
   "author": "灵矩绘境 · MxPage",
@@ -25,7 +25,7 @@
     "desktop:start": "node ./scripts/build-desktop.cjs start",
     "build:desktop": "npm run docs:sync && npm run prisma:generate && node ./scripts/build-desktop.cjs prepare",
     "docs:sync": "node ./scripts/sync-public-docs.cjs",
-    "dist:mac": "npm run build:desktop && electron-builder --mac zip --publish never",
+    "dist:mac": "npm run build:desktop && electron-builder --mac dmg zip --arm64 --publish never",
     "dist:win": "npm run build:desktop && electron-builder --win nsis --x64 --publish never",
     "dist:green": "npm run build:desktop && electron-builder --win zip --x64 --publish never",
     "dist:all-win": "npm run build:desktop && electron-builder --win nsis zip --x64 --publish never",

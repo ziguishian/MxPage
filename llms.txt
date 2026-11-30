@@ -41,7 +41,7 @@
 
 - Eight existing commerce cases carry copyStudy (basis/method/adapt); reversePrompt includes the selected writing method. Shared copy rules teach concrete uses, preferences and complementary image/text. No extra paid call; historical snapshots remain frozen. These are scoped analyses, not full transcripts of all 63 products.
 
-> Open-source, locally deployable AI e-commerce image workspace by Lingju Huijing (灵矩绘境 / MatrixInspire). MIT source license. Current documentation: v0.3.2, 2026-10-20.
+> Open-source, locally deployable AI e-commerce image workspace by Lingju Huijing (灵矩绘境 / MatrixInspire). MIT source license. Current documentation: v0.4.0, 2026-12-01.
 
 ## Quick answers
 
@@ -118,7 +118,7 @@
 - Translation drafts stay on translation routes. IndexedDB saves files/checkpoints before upload; deterministic creation/upload keys make retries idempotent. Restored submissions check the existing batch before continuing. Local drafts exclude credentials and are removed after server acceptance.
 - Shared queue, stage/per-image timings, cost/stability charts, local profile and rolling 12-month usage heatmap.
 - CNY cost display uses editable rates/conversion; distinguishes returned amounts, estimates and unpriced requests. Not a final provider bill.
-- Distribution: Windows x64 ZIP, macOS Apple Silicon ZIP and self-hosted source. The already-started v0.3.2 build also includes Intel Mac; future releases no longer produce Intel packages. Native CI smoke-tests SQLite/Prisma/sharp and local routes, without paid model calls.
+- Distribution: Windows x64 installer and ZIP, macOS Apple Silicon DMG and ZIP and self-hosted source. The already-started v0.3.2 build also includes Intel Mac; future releases no longer produce Intel packages. Native CI smoke-tests SQLite/Prisma/sharp and local routes, without paid model calls.
 - Desktop requires no separate Node installation; user data stays in OS user-data folders. No commercial signing/Apple notarization; macOS uses ad-hoc signing.
 - Development: Node.js 24, npm ci, Next.js 14, React 18, TypeScript, Prisma/SQLite, Electron. Desktop builds must not overwrite live .next output.
 - Source startup reuses an existing workspace service, guards each build directory, rejects occupied ports without fallback, and preserves Next caches. Default binding is 127.0.0.1:3000; explicit hostname/port overrides remain supported.
@@ -131,7 +131,7 @@
 - [Chinese README](https://github.com/ziguishian/MxPage/blob/main/README.md)
 - [English README](https://github.com/ziguishian/MxPage/blob/main/README.en.md)
 - [AGENTS.md contributor instructions](https://github.com/ziguishian/MxPage/blob/main/AGENTS.md)
-- [v0.3.2 release](https://github.com/ziguishian/MxPage/blob/main/docs/releases/v0.3.2.md)
+- [v0.4.0 release](https://github.com/ziguishian/MxPage/blob/main/docs/releases/v0.4.0.md)
 - [Latest downloads](https://github.com/ziguishian/MxPage/releases/latest)
 - [V4 recovery](https://github.com/ziguishian/MxPage/blob/main/docs/workflow-v4-reliability.md)
 - [Translation](https://github.com/ziguishian/MxPage/blob/main/docs/translation-workflow.md)

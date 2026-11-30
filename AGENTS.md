@@ -1,7 +1,7 @@
 # MxPage contributor guide
 
 Read this file first when working on the repository. Product facts and links are in
-`llms.txt`; the current release is documented in `docs/releases/v0.3.2.md`.
+`llms.txt`; the current release is documented in `docs/releases/v0.4.0.md`.
 
 ## Project and commands
 
@@ -97,7 +97,7 @@ Read this file first when working on the repository. Product facts and links are
   Intel Mac is no longer a release target; keep historical downloads intact.
   Native Prisma/sharp binaries must match each package. Publish only after smoke tests.
 - Release workflow: `.github/workflows/desktop-release.yml`; version tags must match
-  `package.json` and the release-note filename. Include both ZIPs and SHA256 sums.
+  `package.json` and the release-note filename. Include the Windows EXE, macOS DMG, both ZIPs and SHA256 sums.
 - Finish an active tag release before changing workflows on the default branch:
   a workflow mismatch can block Release creation with the Actions token.
 - The authoritative publishing repository is `https://github.com/ziguishian/MxPage`.

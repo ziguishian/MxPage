@@ -52,11 +52,11 @@ jobs:
           - os: windows-2022
             platform: windows
             arch: x64
-            flags: --win zip --x64
+            flags: --win nsis zip --x64
           - os: macos-15
             platform: macos
             arch: arm64
-            flags: --mac zip --arm64
+            flags: --mac dmg zip --arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -90,7 +90,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
-          path: dist-desktop/MxPage-*.zip
+          path: |
+            dist-desktop/MxPage-*.zip
+            dist-desktop/MxPage-*.exe
+            dist-desktop/MxPage-*.dmg
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -114,14 +117,16 @@ jobs:
           for platform in windows-x64 macos-arm64; do
             test -s "release/MxPage-${version}-${platform}.zip"
           done
+          test -s "release/MxPage-${version}-windows-x64.exe"
+          test -s "release/MxPage-${version}-macos-arm64.dmg"
           cd release
-          sha256sum MxPage-*.zip > SHA256SUMS.txt
+          sha256sum MxPage-*.zip MxPage-*.exe MxPage-*.dmg > SHA256SUMS.txt
       - name: Publish tested desktop packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(node -p "require('./package.json').version")"
-          gh release create "$tag" release/*.zip release/SHA256SUMS.txt \
+          gh release create "$tag" release/*.zip release/*.exe release/*.dmg release/SHA256SUMS.txt \
             --target "$GITHUB_SHA" --draft --title "MxPage $tag · 跨平台桌面版" \
             --notes-file "docs/releases/$tag.md"
           gh release edit "$tag" --draft=false --latest
