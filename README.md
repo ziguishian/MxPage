@@ -1,5 +1,7 @@
 # MxPage · AI 电商详情页与商品图工作台
 
+[下载 Windows / macOS 版](https://github.com/ziguishian/MxPage/releases/latest) · [45 秒操作视频](docs/screenshots/v0.4.1/walkthrough.mp4) · [八组商品案例](docs/examples/README.md) · [源码运行](#源码运行) · [常见问题](#常见问题) · [English guide](README.en.md)
+
 商品识别、角色卡生成和逐页策划会显示当前步骤与加载动画。图文一体生成任务会对齐分镜页码，按已保存的策划和商品资料补齐缺页。因分镜数量或编号中断的旧任务，点击“继续当前步骤”可在本地恢复策划。
 
 核对资料时，未知参数可以留空。新任务会为头图和详情安排不同的展示内容，使用面向买家的短标题。
@@ -69,8 +71,6 @@ V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与�
 
 **适合电商运营、跨境卖家、设计师和自部署团队。** 商品参考图 → 内容与分镜 → 生成/编辑 → 多语言译图 → ZIP 或详情长图。源码采用 MIT 许可，模型调用使用自己的 API 账号并单独计费。
 
-[下载 Windows / macOS 版](https://github.com/ziguishian/MxPage/releases/latest) · [查看真实案例](docs/examples/README.md) · [源码运行](#源码运行) · [常见问题](#常见问题) · [English guide](README.en.md)
-
 | 你想完成什么 | 从哪里开始 | 得到什么 |
 | --- | --- | --- |
 | 制作商品主图和详情页 | 一键详情页，上传参考图和已知事实 | 主图、详情分屏、ZIP 与详情长图 |
@@ -102,75 +102,39 @@ V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与�
 
 详情任务支持 **0–10 张头图、0–20 张详情图，两项不能同时为 0**。平台预设用于内容与视觉制作，不会自动发布到平台，也不导出商城网站。
 
-## 软件截图
+## 软件截图与操作视频
 
-以下为 **2026-10-17 本地运行的 v0.3.0** 实际截图，仅展示首页和效果页。效果页使用最新的渐变色杯装蜡烛作品，可查看手机预览、逐图编辑、文本与每张图片耗时。
+用一张台灯原图做 3 张头图和 4 张详情图。45 秒录屏覆盖选择页数、核对资料、逐页查看提示词、确认风格样图，以及下载分图 ZIP 和详情长图。
 
-**首页 · 上传商品开始创作**
+[![操作片段：上传、逐页策划、风格校样和手机预览](docs/screenshots/v0.4.1/preview.webp)](docs/screenshots/v0.4.1/walkthrough.mp4)
 
-![MxPage v0.3.0 首页](docs/screenshots/v0.3.0/home.jpg)
+**[▶ 观看 v0.4.1 操作视频（MP4，中文字幕）](docs/screenshots/v0.4.1/walkthrough.mp4)** · [按步骤查看八张截图](docs/screenshots/README.md)
 
-<details>
-<summary>效果页 · 手机预览、图片编辑与任务耗时（展开截图）</summary>
+| 上传商品原图 | 确认风格样图 |
+| --- | --- |
+| [![上传台灯原图](docs/screenshots/v0.4.1/01-upload.jpg)](docs/screenshots/v0.4.1/01-upload.jpg) | [![核对即将用于整套的台灯详情样图](docs/screenshots/v0.4.1/06-style.jpg)](docs/screenshots/v0.4.1/06-style.jpg) |
 
-![MxPage v0.3.0 最新蜡烛作品效果页](docs/screenshots/v0.3.0/editor-phone.jpg)
-
-</details>
-
-[查看两张完整截图与拍摄说明](docs/screenshots/README.md)
+视频录自运行中的 v0.4.1。演示中回放了台灯实测保存的模型结果，界面操作、图片保存和两种导出均在录制时实际执行。
 
 ## 实际生成案例
 
-以下图片来自本地已生成的作品，保留原始画面与文案；展示文件只做等比缩放、压缩和按页面顺序拼接。每组均提供**商品原图、全部头图、分屏详情图和完整详情长图**，点击案例可查看大图。
+### 四款商品的 MxPage 实测
 
-### 最新本地作品
+同样的 **3 张头图 + 4 张详情**，台灯可以查看转轴与桌面摆放，斜挎包可以看肩带和拉链，耳机可以看耳罩，计时器可以看旋钮刻度。四组都从 AI 生成的商品原图开始，经 MxPage 完成七页出图，共 28 张。点击商品名可对照原图、逐张成品和四屏长图。
 
-| 渐变色杯装蜡烛 | 香薰炉 | 木纹外观桌面雾化器 |
-| --- | --- | --- |
-| [![渐变蜡烛头图](docs/examples/gradient-candle/hero-1.jpg)](docs/examples/gradient-candle/README.md) | [![香薰炉头图](docs/examples/aroma-burner/hero-1.jpg)](docs/examples/aroma-burner/README.md) | [![木纹雾化器头图](docs/examples/wood-diffuser/hero-1.jpg)](docs/examples/wood-diffuser/README.md) |
-| 4 张头图 + 6 屏详情 | 4 张头图 + 6 屏详情 | 3 张头图 + 4 屏详情 |
-| [完整长图 · 1080 × 8640](docs/examples/gradient-candle/detail-long.jpg) | [完整长图 · 1080 × 8640](docs/examples/aroma-burner/detail-long.jpg) | [完整长图 · 1080 × 5760](docs/examples/wood-diffuser/detail-long.jpg) |
+[![台灯、月牙包、耳机与计时器的实测头图](docs/examples/v0.4.1/workflow-preview.jpg)](docs/examples/README.md)
 
-**渐变蜡烛 · 6 屏详情概览**
+[柠檬黄折臂台灯](docs/examples/v0.4.1/lamp/README.md) · [梅紫色月牙斜挎包](docs/examples/v0.4.1/bag/README.md) · [钴蓝色头戴式耳机](docs/examples/v0.4.1/headphones/README.md) · [松绿色机械厨房计时器](docs/examples/v0.4.1/timer/README.md)
 
-[![渐变蜡烛完整六屏详情概览](docs/examples/gradient-candle/detail-overview.jpg)](docs/examples/gradient-candle/detail-long.jpg)
+### 从畅销品类到四套原创设计
 
-**香薰炉 · 6 屏详情概览**
+推车看收纳层次，沥水器看内篮与外碗，瑜伽垫看纹理与收卷，餐垫看织纹与包边。四组均由图像模型基于同一商品参考图完成整套设计，案例页附品牌官网的畅销选题来源。
 
-[![香薰炉完整六屏详情概览](docs/examples/aroma-burner/detail-overview.jpg)](docs/examples/aroma-burner/detail-long.jpg)
+[![推车、沥水器、瑜伽垫与餐垫的原创头图](docs/examples/v0.4.1/category-preview.jpg)](docs/examples/README.md)
 
-**木纹雾化器 · 4 屏详情概览**
+[番茄红三层收纳推车](docs/examples/v0.4.1/cart/README.md) · [薄荷绿手摇沙拉沥水器](docs/examples/v0.4.1/spinner/README.md) · [陶橙色纹理瑜伽垫](docs/examples/v0.4.1/yoga/README.md) · [靛蓝包边编织餐垫](docs/examples/v0.4.1/placemat/README.md)
 
-[![木纹雾化器完整四屏详情概览](docs/examples/wood-diffuser/detail-overview.jpg)](docs/examples/wood-diffuser/detail-long.jpg)
-
-这三组作品使用 `gpt-6-luna` 与 `gpt-image-2.5-flare`，请求画质为 `auto`。记录保留 `PARTIAL` 质检状态；部分规格来自用户选中的模型候选，属于演示输入，不能作为实测商品参数。案例页保留具体来源和待核对项。
-
-### 茶器与马克杯长图
-
-| 金棕纹理带盖茶器 | 马克杯 · 完整内容重测 | 马克杯 · Round2 |
-| --- | --- | --- |
-| [![茶器头图](docs/examples/tea-set/hero-1.jpg)](docs/examples/tea-set/README.md) | [![马克杯完整重测头图](docs/examples/mug-complete/hero-1.jpg)](docs/examples/mug-complete/README.md) | [![马克杯 Round2 头图](docs/examples/mug-round2/hero-1.jpg)](docs/examples/mug-round2/README.md) |
-| 3 张头图 + 8 屏详情 | 3 张头图 + 8 屏详情 | 3 张头图 + 4 屏详情 |
-| [完整长图 · 1080 × 11520](docs/examples/tea-set/detail-long.jpg) | [完整长图 · 1080 × 11520](docs/examples/mug-complete/detail-long.jpg) | [完整长图 · 1080 × 5760](docs/examples/mug-round2/detail-long.jpg) |
-
-<details>
-<summary>展开茶器与马克杯的详情页概览</summary>
-
-**茶器 · 8 屏：需求、外观卖点、纹理、结构、场景、搭配、已知信息与收尾。**
-
-[![茶器八屏详情概览](docs/examples/tea-set/detail-overview.jpg)](docs/examples/tea-set/detail-long.jpg)
-
-**马克杯完整重测 · 8 屏：沿用暖木与奶油棕风格，展开正文、局部说明、场景和信息表。**
-
-[![马克杯八屏完整详情概览](docs/examples/mug-complete/detail-overview.jpg)](docs/examples/mug-complete/detail-long.jpg)
-
-**马克杯 Round2 · 4 屏：保留早期场景与配色版本，便于比较内容展开前后的差异。**
-
-[![马克杯 Round2 四屏详情概览](docs/examples/mug-round2/detail-overview.jpg)](docs/examples/mug-round2/detail-long.jpg)
-
-</details>
-
-这三组实测使用 `gpt-6-luna` 与 `gpt-image-2.5-flare` 的 `low` 画质。它们展示实际输出，不代表全部通过商品一致性或文案验收。[全部案例、原图与来源说明](docs/examples/README.md)。
+[全部八组案例与往期存档](docs/examples/README.md)
 
 ## 下载与首次使用
 

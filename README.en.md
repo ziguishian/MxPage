@@ -1,5 +1,7 @@
 # MxPage · AI e-commerce image workspace
 
+[Download for Windows / macOS](https://github.com/ziguishian/MxPage/releases/latest) · [45-second walkthrough](docs/screenshots/v0.4.1/walkthrough.mp4) · [Product gallery](docs/examples/README.md) · [Source setup](#source-setup) · [FAQ](#frequently-asked-questions) · [中文说明](README.md)
+
 Product recognition, identity rendering and page planning show the active stage while you wait. Image-model workflows align returned storyboard indexes and fill missing pages from the saved plan and product information. Resume a run stopped by the former batch count or index error to recover its planning locally.
 
 Unknown specifications can be left blank in the single-product workflow. New sets plan different shots for gallery and detail pages and use concise shopper-facing headlines.
@@ -64,8 +66,6 @@ MxPage is an MIT-licensed, locally deployable workspace for product hero images,
 
 Built for e-commerce operators, cross-border sellers, designers and self-hosting teams. Start with product reference photos and known facts, generate or edit images, translate existing visuals, then download a ZIP or a stitched detail image. The source is MIT-licensed; model calls use your own API account and are billed separately.
 
-[Download for Windows / macOS](https://github.com/ziguishian/MxPage/releases/latest) · [Real output gallery](docs/examples/README.md) · [Source setup](#source-setup) · [FAQ](#frequently-asked-questions) · [中文说明](README.md)
-
 | Task | Entry point | Output |
 | --- | --- | --- |
 | Product hero images and detail pages | One-click detail page | Images, per-image ZIP and stitched detail image |
@@ -98,67 +98,39 @@ Desktop drivers are integrated but control defaults to off. Windows input/save a
 
 Presets do not publish to marketplaces. This is an image-production workspace, not a storefront builder.
 
-## Current screenshots
+## Current screenshots and walkthrough
 
-Captured from the running **v0.3.0 application on October 17, 2026**. Only the homepage and result editor are shown. The editor uses the latest local candle project, including phone preview, image editing and per-stage/image timing.
+Follow one lamp photo through a three-hero, four-detail project. The 45-second recording covers selecting the page count, reviewing product facts and prompts, approving the style sample, and downloading the ZIP and stitched detail image.
 
-![MxPage v0.3.0 homepage](docs/screenshots/v0.3.0/home.jpg)
+[![Walkthrough excerpt showing upload, prompts, the style sample and phone preview](docs/screenshots/v0.4.1/preview.webp)](docs/screenshots/v0.4.1/walkthrough.mp4)
 
-<details>
-<summary>Result editor — phone preview, editing and task timing</summary>
+**[▶ Watch the v0.4.1 walkthrough (MP4, Chinese captions)](docs/screenshots/v0.4.1/walkthrough.mp4)** · [Eight screenshots and step-by-step guide](docs/screenshots/README.md)
 
-![MxPage v0.3.0 candle result editor](docs/screenshots/v0.3.0/editor-phone.jpg)
+| Upload the reference | Review the style sample |
+| --- | --- |
+| [![Upload a lamp photo](docs/screenshots/v0.4.1/01-upload.jpg)](docs/screenshots/v0.4.1/01-upload.jpg) | [![Review the lamp style sample](docs/screenshots/v0.4.1/06-style.jpg)](docs/screenshots/v0.4.1/06-style.jpg) |
 
-</details>
-
-[Full screenshots and capture notes](docs/screenshots/README.md)
+Recorded in v0.4.1 with saved model responses from the lamp run. The interface actions, image saves and both downloads were performed during recording.
 
 ## Real generated examples
 
-These are actual local outputs, resized/compressed for documentation without retouching their content. Every case includes the source photo, all hero images, individual detail panels and the complete stitched page.
+### Four projects run in MxPage
 
-### Latest local projects
+Each project started with an original AI-generated product photo and produced three hero images and four detail panels in MxPage. Open a product to compare its reference with all seven outputs and the stitched detail page.
 
-| Gradient candle | Aroma burner | Wood-look desktop diffuser |
-| --- | --- | --- |
-| [![Candle hero](docs/examples/gradient-candle/hero-1.jpg)](docs/examples/gradient-candle/README.md) | [![Burner hero](docs/examples/aroma-burner/hero-1.jpg)](docs/examples/aroma-burner/README.md) | [![Diffuser hero](docs/examples/wood-diffuser/hero-1.jpg)](docs/examples/wood-diffuser/README.md) |
-| 4 heroes + 6 detail panels | 4 heroes + 6 detail panels | 3 heroes + 4 detail panels |
-| [Full page · 1080 × 8640](docs/examples/gradient-candle/detail-long.jpg) | [Full page · 1080 × 8640](docs/examples/aroma-burner/detail-long.jpg) | [Full page · 1080 × 5760](docs/examples/wood-diffuser/detail-long.jpg) |
+[![First hero image from each MxPage project](docs/examples/v0.4.1/workflow-preview.jpg)](docs/examples/README.md)
 
-**Gradient candle — all six detail panels**
+[Lemon-yellow articulated lamp](docs/examples/v0.4.1/lamp/README.md) · [Plum crescent crossbody](docs/examples/v0.4.1/bag/README.md) · [Cobalt over-ear headphones](docs/examples/v0.4.1/headphones/README.md) · [Pine-green kitchen timer](docs/examples/v0.4.1/timer/README.md)
 
-[![Candle detail overview](docs/examples/gradient-candle/detail-overview.jpg)](docs/examples/gradient-candle/detail-long.jpg)
+### Four original designs inspired by best-selling categories
 
-**Aroma burner — all six detail panels**
+A rolling cart, salad spinner, yoga mat and woven placemat highlight different design decisions, from a moving part to a woven edge. These additional sets were made directly with an image model. Each case links to the retailer’s best-seller listing that inspired the category.
 
-[![Burner detail overview](docs/examples/aroma-burner/detail-overview.jpg)](docs/examples/aroma-burner/detail-long.jpg)
+[![Four editorial product designs](docs/examples/v0.4.1/category-preview.jpg)](docs/examples/README.md)
 
-**Desktop diffuser — all four detail panels**
+[Tomato-red utility cart](docs/examples/v0.4.1/cart/README.md) · [Mint hand-crank salad spinner](docs/examples/v0.4.1/spinner/README.md) · [Terracotta yoga mat](docs/examples/v0.4.1/yoga/README.md) · [Indigo-edged woven placemat](docs/examples/v0.4.1/placemat/README.md)
 
-[![Diffuser detail overview](docs/examples/wood-diffuser/detail-overview.jpg)](docs/examples/wood-diffuser/detail-long.jpg)
-
-These three projects used `gpt-6-luna` and `gpt-image-2.5-flare`, with requested quality `auto`. Their recorded review status is `PARTIAL`. Some specifications came from user-selected model estimates; they are demonstration inputs, not measured product facts. Individual case pages preserve provenance and review limitations.
-
-### Tea set and mug studies
-
-| Lidded tea vessel | Mug — complete-content retest | Mug — Round 2 |
-| --- | --- | --- |
-| [![Tea hero](docs/examples/tea-set/hero-1.jpg)](docs/examples/tea-set/README.md) | [![Complete mug hero](docs/examples/mug-complete/hero-1.jpg)](docs/examples/mug-complete/README.md) | [![Round 2 mug hero](docs/examples/mug-round2/hero-1.jpg)](docs/examples/mug-round2/README.md) |
-| 3 heroes + 8 detail panels | 3 heroes + 8 detail panels | 3 heroes + 4 detail panels |
-| [Full page · 1080 × 11520](docs/examples/tea-set/detail-long.jpg) | [Full page · 1080 × 11520](docs/examples/mug-complete/detail-long.jpg) | [Full page · 1080 × 5760](docs/examples/mug-round2/detail-long.jpg) |
-
-<details>
-<summary>Expand tea and mug detail-page overviews</summary>
-
-[![Tea eight-panel overview](docs/examples/tea-set/detail-overview.jpg)](docs/examples/tea-set/detail-long.jpg)
-
-[![Complete mug eight-panel overview](docs/examples/mug-complete/detail-overview.jpg)](docs/examples/mug-complete/detail-long.jpg)
-
-[![Round 2 mug four-panel overview](docs/examples/mug-round2/detail-overview.jpg)](docs/examples/mug-round2/detail-long.jpg)
-
-</details>
-
-These three studies used `gpt-6-luna` and `gpt-image-2.5-flare` at `low` quality. Outputs retain review warnings or incomplete reviews; they are not certified listing-ready assets. [All cases, source photos and notes](docs/examples/README.md).
+[All eight sets and earlier examples](docs/examples/README.md)
 
 ## Desktop downloads
 
