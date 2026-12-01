@@ -1,4 +1,4 @@
-![MxPage · A gallery of product hero images and detail pages](docs/mxpage-banner.webp)
+![MxPage · From a product photo to a storyboard and a complete set of hero images and detail pages](docs/mxpage-banner.webp)
 
 # MxPage · AI e-commerce image workspace
 

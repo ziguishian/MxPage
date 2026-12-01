@@ -1,4 +1,4 @@
-![MxPage · 多品类商品头图与详情页作品墙](docs/mxpage-banner.webp)
+![MxPage · 从一张商品原图、逐页策划到成套头图与详情页](docs/mxpage-banner.webp)
 
 # MxPage · AI 电商详情页与商品图工作台
 
