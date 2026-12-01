@@ -1221,6 +1221,19 @@ test("an old worker cannot overwrite checkpoint, status or selected image after 
   assert.equal((await db.pageSection.findUniqueOrThrow({ where: { id: fixture.checkpoint.images[0].sectionId } })).currentImageAssetId, null);
 });
 
+test("an active run can be polled while another SQLite writer holds the lock", async () => {
+  const fixture = await seed({ status: "RUNNING" });
+  await db.detailRun.update({ where: { id: fixture.runId }, data: { leaseUntil: new Date(Date.now() + 60_000) } });
+  const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
+  const writer = new DatabaseSync(path.join(directory, "test.db"));
+  try {
+    writer.exec("BEGIN IMMEDIATE");
+    assert.equal((await service.getV4DetailRun(fixture.projectId, fixture.runId))?.status, "RUNNING");
+  } finally {
+    writer.close();
+  }
+});
+
 test("expired execution becomes interrupted and old workflow records cannot enter V4", async () => {
   const fixture = await seed({ status: "RUNNING" });
   await db.detailRun.update({ where: { id: fixture.runId }, data: { leaseUntil: new Date(Date.now() - 1), leaseToken: "dead-worker" } });

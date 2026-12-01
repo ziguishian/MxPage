@@ -1,71 +1,33 @@
+![MxPage · 多品类商品头图与详情页作品墙](docs/mxpage-banner.webp)
+
 # MxPage · AI 电商详情页与商品图工作台
-
-[下载 Windows / macOS 版](https://github.com/ziguishian/MxPage/releases/latest) · [45 秒操作视频](docs/screenshots/v0.4.1/walkthrough.mp4) · [八组商品案例](docs/examples/README.md) · [源码运行](#源码运行) · [常见问题](#常见问题) · [English guide](README.en.md)
-
-商品识别、角色卡生成和逐页策划会显示当前步骤与加载动画。图文一体生成任务会对齐分镜页码，按已保存的策划和商品资料补齐缺页。因分镜数量或编号中断的旧任务，点击“继续当前步骤”可在本地恢复策划。
-
-核对资料时，未知参数可以留空。新任务会为头图和详情安排不同的展示内容，使用面向买家的短标题。
-
-策划参考保留案例的“买家问题—主结论—画面”关系；商品外观约束用于画对商品，消费者文案按开场、证据、场景与使用任务组织，不逐页复述外观清单。
-
-模型服务余额不足时会明确提示补充余额；保留已完成结果，不自动重试付费请求。
-
-V5.4.4 新任务在策划前只提供参考案例的观察顺序，移除研究资料里旧的逐页替代分配；策划完成后再按实际职责检索页面模块。文案区分商品事实、生活情境和性能承诺，避免把外观清单逐条改成标题。V5.4.3 及更早任务保留原输入与已确认提示词，未增加模型阶段。
-
-成品放大预览可进入单图修改，沿用原有版本与下载，不必重新策划整套。
-
-风格图支持展开编辑完整提示词，按原文只重生成该样图，保留历史版本；也可继续提交自然语言修改意见。
-
-V5.4.3 新任务按连续购买逻辑分配 H1–H10 / D1–D20：每页保存购买阶段、新增信息、前后承接及表达形式。原理图、微距、对比、动作序列、规格表和场景使用各自内容要求，不再统一成“整机＋三个辅助框”；跨批次共享已完成设计，样图只统一视觉语言。见[板块叙事修正](docs/detail-experience/editorial-narrative.md)。
-
-新任务提示词版本 V5.4.2 使用品牌介绍自己产品的口吻：资料缺口保留在内部，成稿只表达有来源的肯定信息；资料不足时换用可完成的页面主题，不用核对清单凑页。补入此前成功示范的实际逐页艺术指导，保留原图、参数限定与历史任务边界。见[品牌文案与示范提示词](docs/detail-experience/brand-product-introduction.md)。
-
-单商品工作区提供上传素材、核对资料、逐页策划、风格校样和导出成品五个步骤。可回看已完成阶段；生成结果默认打开通用手机预览，支持对照修改单图和下载详情长图。
-
-最终结果默认使用手机模拟器预览，支持淘宝外观与通用图片外观、头图轮播、详情长页滚动、原图放大及下载，也可切换图片列表。现行提示词完整快照见[当前系统提示词](docs/detail-experience/当前系统提示词.txt)。
-
-V5.4 图文编译以实际出图文案为准，允许内部策划摘要自然改写，避免逐字匹配误报。缺失文字、重复内容、事实来源、参数限定与步骤检查仍保留；已保存完整方案可本地恢复，已确认提示词不重写。
-
-已生成图片下载遇到断线或临时服务错误时，在总计45秒内最多尝试3次，仅重试原图片的下载。持续失败仍保留原任务与图片地址，使用“仅恢复已提交图片结果”继续下载，不重复生成或收费。
-
-当前源码的新建电商任务使用 **V5.4五步界面**：首页上传 → 识别与补全资料 → 多视图和完整提示词预览 → 确认一张详情页风格图 → 整套生成与预览。原图优先，单视图先制作并确认角色卡。策划和逐页设计在后台保留完整86套经验、行业路径、解释文字及辅助画面规则。见[五步流程与图文生成](docs/detail-experience/five-step-workflow.md)。
-
-新任务由图像模型一体生成摄影、图解和文字，不固定字号、文字坐标或本地覆盖模板。AI只根据原图与资料整理待确认建议，缺失事实保持未知。美术设计每批最多4页，其余图片并发2，无生成后模型质检或自动付费重画。历史任务保留原提示词、确认状态与排版方式；自动化通过不代表真实视觉验收通过。
-
-V5.2将每页解释与辅助画面绑定到实际文字，防止信息页退化成产品图加短标题；支持四步四图，并按实际内容选择代表样图。首次白底样图未获认可，详见[原因与修正](docs/detail-experience/content-density-correction.md)，视觉质量尚未通过验收。
-
-完整电饭锅样图已按用户授权修订：保留原控制区并明确断电。v5.2.2将案例参考用于策划，生图使用商品图和已确认样图；新增本地照片分区、文字字重与圆角控制，解决文字压图。该次分区由人工设置，视觉质量仍待用户确认，详见[真实验收记录](docs/detail-experience/acceptance.md)。
-
-V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与旧66条记录的同源核对](docs/detail-experience/source-deduplication.md)及[完整模板](docs/detail-experience/source-templates/)。2,797张源图按联系表逐页观察构图与模块，未逐字核验宣传。运行时只携带规则和模板，示范事实不移用。见 [V5说明](docs/detail-experience/v5-workflow.md)与[验收记录](docs/detail-experience/acceptance.md)；自动测试通过不等于成图质量通过。以下较早研究与 V4 记录保留为历史依据。
-
-已补充8个案例的文案方法拆解，随检索结果提供表达方法与适用条件；系统提示词学习生活动作、审美偏好和图文互补。详见[文案研究](docs/commerce-reference-study.md)。
-
-案例库已扩展为63个京东商品、32个品类标签及3个设计预览；200条研究目标尚缺137条，进度见[逐条清单](docs/commerce-research-200.md)。规则、来源、适用边界和反推提示词存入本地 SQLite 稀疏向量库，新任务按商品资料检索最多3条供规划与分镜参考，并保存任务快照。使用TF-IDF/余弦检索，不是神经语义embedding，不消耗API额度；详见[研究与建库说明](docs/commerce-reference-study.md)。本轮未生成新图。
-
-电商规划与分镜接入[长详情案例方法库](docs/commerce-reference-study.md)：先按商品和购买问题选择表现方法，再落实构图、景别、文字落位和页面节奏。保留来源与适配边界，不把参考商品事实导入，不强制衬线体；采用内置研究库，不新增运行时搜索或付费调用。
-
-细节取景以原图清晰度为限：素材不足时使用带轮廓的局部近景，不补造微孔、颗粒等纹理。只有标题与一条说明的页面优先采用连续摄影和直接排字，避免默认卡片分区；保留少字方向与必要参数。
-
-文案创作流程改为先写购买角度、再核对事实。场景与外观页允许仅有短标题，副标题和正文按需省略，由场景、动作和特写表达；必要参数与使用限定集中保留在对应信息页。规划与分镜共用示例，保持材质部位边界，不增加模型阶段或自动重试。
-
-文案规则更新：参考 [Humanizer-zh](https://github.com/op7418/Humanizer-zh/blob/main/SKILL.md)，取消固定字数和场景数量的扩写引导，按上下文处理空话与重复。每页先分配独立购买问题，不另设重复总结页；材质按部位归属，外观纹理不充当成分证据。规划及分镜保留具体信息、必要限定与品牌语气，已确认文案不自动重写。
-
-生成流程已取消单图与整套模型质检，图片全部保存后即完成；继续任务只补全未生成图片，已有结果与已确认提示词保留。局部改图请求原文保留到最终生图提示词，避免改写时遗漏。详见[未发布更新](docs/releases/unreleased.md)。
-
-电商规划更新：按“商品事实 → 消费者利益 → 视觉证明 → 本页新增决策价值”组织逐页卖点，对整套页面两两检查重复购买理由；缺口、来源及制作备注只保留在内部记录，不进入消费者文案。结合参考图转译高端商业风格与产品色彩 DNA，不复制参考品牌资产。规划和分镜均区分商品图与风格图；保留用户页数、画幅、完整参数、缺失信息补充及生图前提示词确认。已保存的规划与提示词继续复用，不自动重做。
-
-源码更新：视觉分镜按自定义主图/详情图总数校验，页面下标必须完整且不重复。分镜失败后可明确确认可能再次计费并“仅重试视觉分镜”，复用已完成规划；成功后等待逐页提示词确认，不自动生成图片。
-
-提示词预览与确认位于独立的 `/projects/[id]/prompts` 页面，保存后留在确认页，明确确认生成后进入最终图片预览页。待确认任务从原预览入口打开时会自动进入提示词确认页。
-
-任务错误区分模型请求、结果查询与图片下载。模型请求结果不确定时需明确确认可能再次计费；“仅恢复已有图片（查询 / 下载）”只查询原任务或下载已保存地址，图片补齐后完成，仍有缺图则保持部分完成，不发起新的生图请求。
-
-[简体中文](README.md) · [English](README.en.md) · [桌面版下载](https://github.com/ziguishian/MxPage/releases/latest) · [更新说明](docs/releases/v0.4.1.md) · [AI 文档索引](llms.txt)
 
 [![Release](https://img.shields.io/github/v/release/ziguishian/MxPage)](https://github.com/ziguishian/MxPage/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/ziguishian/MxPage?style=social)](https://github.com/ziguishian/MxPage)
 [![Desktop release](https://github.com/ziguishian/MxPage/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/ziguishian/MxPage/actions/workflows/desktop-release.yml)
+
+## 更新日志
+
+**[v0.4.1](docs/releases/v0.4.1.md) · 最新版**
+
+单商品出图采用五步流程，可逐页确认提示词、校对风格样图并导出成品。分镜缺页时可接着完成；CloseAI 支持直接保存默认图像模型。
+
+<details>
+<summary>展开查看历史版本</summary>
+
+- [v0.4.0](docs/releases/v0.4.0.md) · 五步出图流程、CloseAI 图像型号与桌面安装包。
+- [v0.3.3](docs/releases/v0.3.3.md) · 自定义分镜数量、单独确认提示词与失败恢复。
+- [v0.3.2](docs/releases/v0.3.2.md) · 小红书图文排版与结果画廊。
+- [v0.3.1](docs/releases/v0.3.1.md) · 生成前统一确认提示词。
+- [v0.3.0](docs/releases/v0.3.0.md) · 重构详情页工作流，发布跨平台便携版。
+- [v0.2.0](docs/releases/v0.2.0.md) · 支持最多 10 张头图和 20 张详情图。
+
+[GitHub 完整发布记录](https://github.com/ziguishian/MxPage/releases)
+
+</details>
+
+[吸尘器整套实测](docs/examples/canister-vacuum/README.md) · [下载 Windows / macOS 版](https://github.com/ziguishian/MxPage/releases/latest) · [45 秒操作视频](docs/screenshots/v0.4.1/walkthrough.mp4) · [源码运行](#源码运行) · [常见问题](#常见问题) · [English](README.en.md) · [未发布的源码变更](docs/releases/unreleased.md)
 
 **MxPage 是由灵矩绘境维护的开源 AI 电商图片工作台。** 上传商品参考图，补充商品事实，选择平台、语言与图片数量，即可制作商品主图、完整详情页长图和小红书图文，也可以批量翻译已有商品图片。支持本地部署及 Windows、macOS 桌面运行。
 
@@ -118,6 +80,14 @@ V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与�
 
 ## 实际生成案例
 
+### 卧式吸尘器 · 4 张头图与 8 张详情
+
+从一张商品原图开始。头图用整机、清洁组件、透明集尘盒和家居场景呈现商品；详情页依次展开地刷、软管连接和实际推行动作。下方四张选自这次任务保存的 12 张成品。
+
+[![卧式吸尘器实测节选，依次为整机头图、集尘盒头图、软管连接详情和地刷使用详情](docs/examples/canister-vacuum/preview.jpg)](docs/examples/canister-vacuum/README.md)
+
+[逐张查看 12 张成品与商品原图](docs/examples/canister-vacuum/README.md) · [查看八屏详情长图](docs/examples/canister-vacuum/detail-long.jpg)
+
 ### 四款商品的 MxPage 实测
 
 同样的 **3 张头图 + 4 张详情**，台灯可以查看转轴与桌面摆放，斜挎包可以看肩带和拉链，耳机可以看耳罩，计时器可以看旋钮刻度。四组都从 AI 生成的商品原图开始，经 MxPage 完成七页出图，共 28 张。点击商品名可对照原图、逐张成品和四屏长图。
@@ -134,7 +104,7 @@ V5 包含 [86/86套来源覆盖表](docs/detail-experience/coverage.md)、[与�
 
 [番茄红三层收纳推车](docs/examples/v0.4.1/cart/README.md) · [薄荷绿手摇沙拉沥水器](docs/examples/v0.4.1/spinner/README.md) · [陶橙色纹理瑜伽垫](docs/examples/v0.4.1/yoga/README.md) · [靛蓝包边编织餐垫](docs/examples/v0.4.1/placemat/README.md)
 
-[全部八组案例与往期存档](docs/examples/README.md)
+[全部商品案例与往期存档](docs/examples/README.md)
 
 ## 下载与首次使用
 

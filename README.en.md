@@ -1,66 +1,33 @@
+![MxPage · A gallery of product hero images and detail pages](docs/mxpage-banner.webp)
+
 # MxPage · AI e-commerce image workspace
 
-[Download for Windows / macOS](https://github.com/ziguishian/MxPage/releases/latest) · [45-second walkthrough](docs/screenshots/v0.4.1/walkthrough.mp4) · [Product gallery](docs/examples/README.md) · [Source setup](#source-setup) · [FAQ](#frequently-asked-questions) · [中文说明](README.md)
+[![Release](https://img.shields.io/github/v/release/ziguishian/MxPage)](https://github.com/ziguishian/MxPage/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/ziguishian/MxPage?style=social)](https://github.com/ziguishian/MxPage)
+[![Desktop release](https://github.com/ziguishian/MxPage/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/ziguishian/MxPage/actions/workflows/desktop-release.yml)
 
-Product recognition, identity rendering and page planning show the active stage while you wait. Image-model workflows align returned storyboard indexes and fill missing pages from the saved plan and product information. Resume a run stopped by the former batch count or index error to recover its planning locally.
+## Changelog
 
-Unknown specifications can be left blank in the single-product workflow. New sets plan different shots for gallery and detail pages and use concise shopper-facing headlines.
+**[v0.4.1](docs/releases/v0.4.1.md) · Latest release**
 
-Research keeps each observed buyer question, conclusion and visual together. Identity constraints preserve the product; customer copy follows each page's opening, evidence, scene or usage duty instead of repeating an appearance inventory.
+The five-step workflow includes per-page prompt review, a style proof and export. Interrupted storyboards can resume with missing pages, and CloseAI users can save their default image models.
 
-Insufficient provider balance is reported explicitly. Completed results remain saved, and paid requests are never retried automatically.
+<details>
+<summary>Show earlier releases</summary>
 
-New V5.4.4 tasks receive the observed reference narrative before planning, without the legacy per-page fallback assignments hidden in research. Page modules are retrieved after the actual plan exists. Copy distinguishes sourced facts, designed life contexts and evidenced performance claims, instead of turning appearance inventories into headlines. V5.4.3 and older tasks keep their original inputs and confirmed prompts; no model stage is added.
+- [v0.4.0](docs/releases/v0.4.0.md) · Five-step image workflow, CloseAI image models and desktop installers.
+- [v0.3.3](docs/releases/v0.3.3.md) · Custom storyboard counts, a dedicated prompt review and recovery.
+- [v0.3.2](docs/releases/v0.3.2.md) · Updated Xiaohongshu layouts and results gallery.
+- [v0.3.1](docs/releases/v0.3.1.md) · A shared prompt approval step before generation.
+- [v0.3.0](docs/releases/v0.3.0.md) · Rebuilt detail-page workflow and portable desktop packages.
+- [v0.2.0](docs/releases/v0.2.0.md) · Support for up to 10 hero images and 20 detail pages.
 
-Completed image previews link to the existing single-image editor with versions and downloads preserved, without replanning the set.
+[All GitHub releases](https://github.com/ziguishian/MxPage/releases)
 
-Style samples also expose an optional full-prompt editor. Exact edits regenerate only the sample without a planning rewrite, retaining history; natural-language feedback remains available.
+</details>
 
-V5.4.3 gives each new page a buying stage, new information, transition and content form using H1–H10 / D1–D20. Diagrams, close-ups, comparisons, steps, specifications and scenes use different content contracts instead of a universal three-panel layout. Later batches see earlier designs; sample approval shares visual language, not composition. See [editorial narrative](docs/detail-experience/editorial-narrative.md).
-
-New V5.4.2 prompt snapshots introduce the product in its brand's voice. Missing information stays internal; customer copy uses sourced affirmative facts and viable page topics instead of verification checklists. Actual per-page art direction from previous demonstrations supplements the research library. Original references, factual qualifiers and historical tasks remain protected. See [brand copy and example prompts](docs/detail-experience/brand-product-introduction.md).
-
-The single-product workspace shows five stages, from upload to export. Revisit completed stages, edit prompts page by page and compare the first proof with the original. Results open in the generic phone preview with controls for editing one image and exporting the set.
-
-Final results default to the phone simulator with Taobao and generic skins, a hero carousel, scrolling details, image enlargement/download and an image-list toggle. A full snapshot of the current Chinese prompts is available in `docs/detail-experience/当前系统提示词.txt`.
-
-V5.4 compilation uses actual display copy, allowing planning summaries to paraphrase it without false validation failures. Missing copy, duplication, fact sources, parameter qualifiers and step order remain checked. Complete saved directions can resume locally; approved prompts are preserved.
-
-Generated-image downloads retry transient connection or server failures up to three times within one 45-second deadline. Only the existing image GET is retried. Persistent failures preserve the original task and result URL for download-only recovery without another generation charge.
-
-New commerce projects use **V5.4 with five pages**: upload, recognize/supplement facts, multi-view and full prompt preview, one detail style image, then final generation/results. Originals have highest authority; single-view inputs require an approved identity card. Background planning retains the complete 86-case rules, industry paths, explanations and supporting visuals. See [five-step workflow](docs/detail-experience/five-step-workflow.md).
-
-Image models generate complete photography, diagrams and text together without fixed font sizes, text coordinates or local overlays. AI supplements are source-based drafts for human adoption; missing facts remain unknown. Direction batches stay at most four, remaining images at concurrency two. There is no post-generation QA or automatic paid retry. Historical prompts, approvals and render modes remain intact. Automated checks do not establish visual acceptance.
-
-V5.2 binds per-page explanations and supporting visuals to rendered text, supports four illustrated steps and selects samples by actual information. The first sparse-input rice-cooker samples were rejected. See [findings and fixes](docs/detail-experience/content-density-correction.md); visual acceptance remains open.
-
-The two complete rice-demo samples received an authorized revision that preserves controls and shows the unplugged condition. V5.2.2 keeps research images in planning and uses product/approved-sample references for generation. Local photo panels and typography controls prevent text covering photos; panel coordinates in this test were manually reviewed. Visual acceptance still awaits the user. See [evidence](docs/detail-experience/acceptance.md).
-
-The [86-case coverage ledger](docs/detail-experience/coverage.md) maps observations to 2,797 source files. Contact-sheet review covers composition and page roles, not fine-print transcription or claim verification. The original 66 records remain separately attributed and [deduplicated by source](docs/detail-experience/source-deduplication.md). See [V5 implementation](docs/detail-experience/v5-workflow.md), [full templates](docs/detail-experience/source-templates/) and [acceptance status](docs/detail-experience/acceptance.md). Passing mocked tests does not establish visual quality. Earlier research and V4 notes below are historical.
-
-Eight saved cases now include scoped copywriting studies. Retrieved records carry writing methods and applicability conditions into planning and storyboarding; see [research notes](docs/commerce-reference-study.md).
-
-The reference library now covers 63 JD products across 32 category labels, plus three design previews. The 200-product research target still needs 137 products: see the [progress ledger](docs/commerce-research-200.md). Sources, rules, eligibility gates and reconstructed prompt patterns are persisted in a local SQLite sparse-vector index. New commerce runs retrieve up to three candidates and freeze the snapshot for planning and storyboarding. Retrieval uses TF-IDF/cosine, not neural embeddings, with no API cost. See the [research and indexing instructions](docs/commerce-reference-study.md); no new generated-image validation yet.
-
-Commerce planning and storyboarding now use a [curated long-detail reference library](docs/commerce-reference-study.md), selecting transferable methods before specifying framing, text placement and reading rhythm. Sources are design references, never product evidence; serif type is not mandatory. This adds no runtime web search or paid calls, and new-image quality is not yet verified.
-
-Detail framing follows the source image's available detail: use a contextual close-up when macro detail is unsupported, without inventing pores or grains. Pages with a headline and one short fact prefer continuous product photography with directly placed text instead of default cards; concise copy and necessary specifications remain.
-
-Planning and storyboarding share a compose-then-audit copy guide. Scene and appearance pages may use a headline alone, with scenes, actions and close-ups carrying the message. Subtitles and body copy are optional; necessary specifications and usage qualifications remain on their dedicated information pages. Component-specific material boundaries remain, without extra model stages or automatic retries.
-
-Copy guidance references [Humanizer-zh](https://github.com/op7418/Humanizer-zh/blob/main/SKILL.md), removes expansion targets, and addresses vague or repetitive wording in context. Each page owns a distinct buying question without a redundant closing page. Material claims stay tied to the supported component; visible texture is not composition evidence. Planning and storyboarding preserve facts, qualifications and brand voice; approved copy is not rewritten automatically.
-
-V4 no longer sends image or set quality-review requests. Saved images determine completion, and resume fills missing pages only. Image edits retain the user's verbatim instruction in the final prompt. Translation instructions cover table cells, small captions and replacement without bilingual leftovers; visual review is still required. Stopped batch status and duplicate language labels are corrected. See [unreleased changes](docs/releases/unreleased.md).
-
-Commerce planning connects product facts, buyer benefits, visual proof and each page's new decision value, checking every pair of pages for duplicate purchase reasons. Missing-data, provenance and production notes stay in internal records rather than consumer copy. Planning and art direction distinguish product evidence from style references, translating lighting, composition and product color DNA without copying reference-brand assets. Requested counts, image dimensions, complete specifications, missing-information handling and prompt approval remain in place. Saved plans and prompts are reused without automatic regeneration.
-
-Source update: storyboards enforce the requested hero/detail total and unique, complete page indices. Explicitly consenting to a potentially billed storyboard retry preserves the completed plan and retries only art direction. The recovered run waits for page-prompt approval before generating images.
-
-Prompt review has its own `/projects/[id]/prompts` page before the final image preview. Saving stays on the review page; explicit generation approval opens the image preview. Pending prompt reviews automatically redirect there from the existing editor entry.
-
-Workflow errors distinguish model requests, result queries and image downloads. Ambiguous model retries require explicit billing consent. Recovering existing images only queries saved task IDs or downloads saved result URLs, then completes if all images are saved or remains partial if pages are missing, without new generation requests.
-
-[简体中文](README.md) · **English** · [Desktop downloads](https://github.com/ziguishian/MxPage/releases/latest) · [Release notes](docs/releases/v0.4.1.md) · [AI documentation](llms.txt)
+[Vacuum cleaner case study](docs/examples/canister-vacuum/README.md) · [Desktop downloads](https://github.com/ziguishian/MxPage/releases/latest) · [45-second walkthrough](docs/screenshots/v0.4.1/walkthrough.mp4) · [Source setup](#source-setup) · [FAQ](#frequently-asked-questions) · [简体中文](README.md) · [Unreleased source changes](docs/releases/unreleased.md)
 
 MxPage is an MIT-licensed, locally deployable workspace for product hero images, complete e-commerce detail pages, batch image translation and Xiaohongshu / RED posts. Maintained by **Lingju Huijing (灵矩绘境 / MatrixInspire)**.
 
@@ -114,6 +81,14 @@ Recorded in v0.4.1 with saved model responses from the lamp run. The interface a
 
 ## Real generated examples
 
+### Canister vacuum · 4 hero images and 8 detail pages
+
+One reference photo became a 12-image set. The hero gallery introduces the vacuum, its cleaning attachments, the transparent dust bin and the home setting. The detail sequence moves from the floor head and hose connections to the motion of pushing the brush across a floor. Four of the saved outputs appear below.
+
+[![Selected outputs showing the vacuum, dust bin, hose connection and floor brush in use](docs/examples/canister-vacuum/preview.jpg)](docs/examples/canister-vacuum/README.md)
+
+[Browse the reference and all 12 images](docs/examples/canister-vacuum/README.md) · [View the eight detail pages stitched together](docs/examples/canister-vacuum/detail-long.jpg)
+
 ### Four projects run in MxPage
 
 Each project started with an original AI-generated product photo and produced three hero images and four detail panels in MxPage. Open a product to compare its reference with all seven outputs and the stitched detail page.
@@ -130,7 +105,7 @@ A rolling cart, salad spinner, yoga mat and woven placemat highlight different d
 
 [Tomato-red utility cart](docs/examples/v0.4.1/cart/README.md) · [Mint hand-crank salad spinner](docs/examples/v0.4.1/spinner/README.md) · [Terracotta yoga mat](docs/examples/v0.4.1/yoga/README.md) · [Indigo-edged woven placemat](docs/examples/v0.4.1/placemat/README.md)
 
-[All eight sets and earlier examples](docs/examples/README.md)
+[All product sets and earlier examples](docs/examples/README.md)
 
 ## Desktop downloads
 

@@ -111,7 +111,11 @@ function generationComplete(cp: V4Checkpoint) {
 }
 
 export async function getV4DetailRun(projectId: string, runId?: string) {
-  await prisma.detailRun.updateMany({ where: { projectId, ...(runId ? { id: runId } : {}), status: { in: ["PENDING", "RUNNING"] }, OR: [{ leaseUntil: { lte: new Date() } }, { leaseUntil: null }] }, data: { status: "INTERRUPTED", stage: "运行已中断，可继续", leaseToken: null, leaseUntil: null } });
+  const expired = { projectId, ...(runId ? { id: runId } : {}), status: { in: ["PENDING", "RUNNING"] }, OR: [{ leaseUntil: { lte: new Date() } }, { leaseUntil: null }] };
+  // Status polling should only acquire SQLite's writer lock when a lease actually expired.
+  if (await prisma.detailRun.findFirst({ where: expired, select: { id: true } })) {
+    await prisma.detailRun.updateMany({ where: expired, data: { status: "INTERRUPTED", stage: "运行已中断，可继续", leaseToken: null, leaseUntil: null } });
+  }
   let run = await prisma.detailRun.findFirst({ where: { projectId, ...(runId ? { id: runId } : {}) }, orderBy: { createdAt: "desc" } });
   if (!run) return null;
   const checkpoint = run.checkpoint as unknown as V4Checkpoint;

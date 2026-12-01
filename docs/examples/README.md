@@ -1,6 +1,14 @@
 # 生成案例
 
-本期八组均可查看商品原图、三张头图、四张详情和按页序拼接的长图。
+## 最新实测 · 卧式吸尘器
+
+一张参考图生成 4 张头图和 8 张详情。下方可对照整机、集尘盒、软管连接和地刷使用场景。
+
+[![卧式吸尘器案例节选](canister-vacuum/preview.jpg)](canister-vacuum/README.md)
+
+[查看整套 12 张与商品原图](canister-vacuum/README.md) · [八屏详情长图](canister-vacuum/detail-long.jpg)
+
+以下八组案例各有三张头图、四张详情及按页序拼接的长图。
 
 ## MxPage 实测
 
