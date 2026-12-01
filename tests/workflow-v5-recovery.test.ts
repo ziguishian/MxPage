@@ -352,6 +352,28 @@ test("historical V5.3 still gates identity, strategy and design; every page rece
  const before=calls.length;await control(run,"resume",{});await settle(run.id);assert.equal(calls.length,before);
 });
 
+test("V5 status polling can read a live lease under a SQLite write lock and recover it after expiry", async () => {
+ const run = await start(1, 1, "WAITING_INPUT");
+ const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
+ const writer = new DatabaseSync(path.join(directory, "test.db"));
+ try {
+   for (const status of ["RUNNING", "CANCELED"]) {
+     await db.detailRun.update({ where: { id: run.id }, data: { status, leaseToken: "test-owner", leaseUntil: new Date(Date.now() + 60_000) } });
+     writer.exec("BEGIN IMMEDIATE");
+     try {
+       const current = await service.getDetailRun(run.projectId, run.id);
+       assert.equal(current?.status, status);
+       assert.equal(current?.draining, status === "CANCELED");
+     } finally { writer.exec("ROLLBACK"); }
+     await db.detailRun.update({ where: { id: run.id }, data: { leaseUntil: new Date(0) } });
+     const recovered = await service.getDetailRun(run.projectId, run.id);
+     assert.equal(recovered?.status, status === "RUNNING" ? "INTERRUPTED" : "CANCELED");
+     assert.equal(recovered?.draining, false);
+     assert.equal((await db.detailRun.findUniqueOrThrow({ where: { id: run.id } })).leaseToken, null);
+   }
+ } finally { writer.close(); }
+});
+
 test("multiple confirmed source angles use originals without an extra identity generation",async()=>{
  multipleViews=true;let run=await start(0,1,"WAITING_IDENTITY",false,true,2);
  assert.equal(cpOf(run).productIdentity?.mode,"provided");run=await confirmCard(run);assert.equal(run.status,"WAITING_STRATEGY");assert.equal(calls.filter(c=>c==="identity").length,0);

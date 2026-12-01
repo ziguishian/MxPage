@@ -23,10 +23,16 @@ const active = ["PENDING", "RUNNING", "WAITING_INPUT", "WAITING_PROMPTS", "WAITI
 export type V5Action = "answers" | "suggestions" | "resume" | "cancel" | "save-prompts" | "confirm-prompts" | "approve-samples" | "revise-samples" | "sample-feedback" | "save-layout" | "revise-plan" | "generate-identity" | "revise-identity" | "approve-identity" | "approve-strategy" | "save-direction" | "approve-design";
 const mutation = z.object({ revision: z.number().int().nonnegative(), confirmationId: z.string().uuid() });
 export async function getV5DetailRun(projectId: string, runId?: string) {
-  const expired = { OR:[{leaseUntil:{lte:new Date()}},{leaseUntil:null}] };
-  await prisma.detailRun.updateMany({ where: { projectId, ...(runId ? { id: runId } : {}), status: { in: ["PENDING", "RUNNING"] }, ...expired }, data: { status: "INTERRUPTED", leaseToken: null, leaseUntil: null } });
-  await prisma.detailRun.updateMany({ where: { projectId, ...(runId ? { id: runId } : {}), status:"CANCELED", leaseToken:{not:null}, ...expired }, data: { leaseToken:null,leaseUntil:null } });
-  const run = await prisma.detailRun.findFirst({ where: { projectId, ...(runId ? { id: runId } : {}) }, orderBy: { createdAt: "desc" } });
+  const scope = { projectId, ...(runId ? { id: runId } : {}) };
+  const expired = { ...scope, OR: [{ leaseUntil: { lte: new Date() } }, { leaseUntil: null }] };
+  const interrupted = { ...expired, status: { in: ["PENDING", "RUNNING"] } };
+  const canceled = { ...expired, status: "CANCELED", leaseToken: { not: null } };
+  // Keep normal polls read-only. Recheck expiry on each write in case the owner renewed.
+  if (await prisma.detailRun.findFirst({ where: { OR: [interrupted, canceled] }, select: { id: true } })) {
+    await prisma.detailRun.updateMany({ where: interrupted, data: { status: "INTERRUPTED", leaseToken: null, leaseUntil: null } });
+    await prisma.detailRun.updateMany({ where: canceled, data: { leaseToken: null, leaseUntil: null } });
+  }
+  const run = await prisma.detailRun.findFirst({ where: scope, orderBy: { createdAt: "desc" } });
   if (!run) return null;
   return { id: run.id, projectId, input: run.input, checkpoint: run.checkpoint, status: run.status, stage: run.stage, error: run.error, createdAt: run.createdAt, updatedAt: run.updatedAt, draining: run.status === "CANCELED" && Boolean(run.leaseToken && run.leaseUntil && run.leaseUntil.getTime() > Date.now()) };
 }

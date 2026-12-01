@@ -1187,6 +1187,30 @@ test("different idempotency keys cannot create simultaneous workflows for one pr
   assert.equal(count("PLAN"), 1); assert.equal(count("GENERATE"), 7);
 });
 
+test("a recent checkpoint renews the lease without a second SQLite heartbeat write", async t => {
+  const fixture = await seed({ status: "PENDING" });
+  t.mock.timers.enable({ apis: ["setInterval", "Date"], now: Date.now() });
+  const lease = await leases.claimRunLease(fixture.runId);
+  assert.ok(lease);
+  const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
+  const observer = new DatabaseSync(path.join(directory, "test.db"));
+  try {
+    observer.exec(`CREATE TABLE test_renewals (expires DATETIME);
+      CREATE TRIGGER test_count_renewals AFTER UPDATE OF leaseUntil ON DetailRun
+      WHEN NEW.leaseUntil IS NOT NULL BEGIN INSERT INTO test_renewals VALUES (NEW.leaseUntil); END`);
+    try {
+      t.mock.timers.tick(leases.RUN_HEARTBEAT_MS / 2);
+      await lease.transaction(async () => {});
+      t.mock.timers.tick(leases.RUN_HEARTBEAT_MS / 2);
+    } finally { await lease.release(); }
+    assert.equal(observer.prepare("SELECT count(*) AS total FROM test_renewals").get().total, 1);
+  } finally {
+    observer.exec("DROP TRIGGER IF EXISTS test_count_renewals; DROP TABLE IF EXISTS test_renewals");
+    observer.close();
+    t.mock.timers.reset();
+  }
+});
+
 test("heartbeat keeps a long-running request alive beyond its original lease", async t => {
   const fixture = await seed();
   const gate = deferred();
