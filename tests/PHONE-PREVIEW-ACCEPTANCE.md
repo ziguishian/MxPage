@@ -30,8 +30,6 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| 项目 ID | `cmulf5guw004cjd7kem9qgf7j` |
-| 运行 ID | `cmulfs70c004gjd7k7tbm5zgf` |
 | 网关 | CloseAI / `api.openai-proxy.org` |
 | 请求模型 ID | Agent：`gpt-6-luna`；图像：`gpt-image-2.5-sunburst` |
 | 配置 | 通用电商、简体中文、自动画质、4 张头图及 6 张详情 |
@@ -49,10 +47,10 @@
 
 ## 导出验证与交付
 
-执行：
+复现时，将 YOUR_PROJECT_ID 替换为本地已生成商品图的项目 ID。
 
 ```text
-npx tsx tests/verify-live-detail-export.ts cmulf5guw004cjd7kem9qgf7j ../ui-review/charger-live
+npx tsx tests/verify-live-detail-export.ts YOUR_PROJECT_ID ../ui-review/charger-live
 ```
 
 该脚本只读取现有项目并导出文件，不调用生成模型。

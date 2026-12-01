@@ -2,7 +2,7 @@
 
 3 张头图 + 4 张详情图。基于当前项目原图人工设计，并通过实际生成流程使用的方案、分镜和提示词校验；本文件不是新生成成品，也不代表已经完成真实视觉验收。
 
-原始依据：[商品原图](D:/File/Codex/MxinspireFlowGpt/repo/storage/uploads/cmumrwhor0031jdnknp010zyu/1790692201882-Ls6yp--screenshot-20260530-133852.png)。现有项目和图片均保留，本方案没有触发收费请求。
+原始依据为用户提供的 SALONIA 吹风机照片。公开方案以 `example-salonia-photo` 指代这张照片。
 
 ## 设计主线
 

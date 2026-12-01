@@ -17,10 +17,10 @@
 
 旧66条来自原研究库，保留其原观察范围。两组有6个同源商品组，详见[同源核对](source-deduplication.md)。不将两批记录简单相加宣称商品覆盖。V5参考快照可保留一个未重复的相关旧研究，原TF-IDF库继续服务V4。研究素材留在本地目录，不打包原图；运行时无实时搜索、无研究API请求。
 
-[覆盖清单](coverage.md)可按案例ID核对每条模块的来源页；完整逐页角色在 `cases.json`。重新导入：
+[覆盖清单](coverage.md)可按案例ID核对每条模块的来源页；完整逐页角色在 `cases.json`。重新导入时，将两个参数分别换成你的资料集和经验包目录。
 
 ```powershell
-node scripts/import-detail-research.cjs 'D:/system/download/详情页整理/' 'D:/system/documents/CodeX/2026-11-03/install-or-upgrade-browser-harness-to/详情页经验包/'
+node scripts/import-detail-research.cjs './test-output/research-corpus' './test-output/v5-benchmarks/experience-pack'
 npx tsx scripts/detail-source-manifest.ts
 ```
 

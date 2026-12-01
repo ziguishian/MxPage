@@ -1,7 +1,5 @@
 # 护肤品任务卡在文案与分镜校验：修复记录
 
-项目：`cmuoy0eh7005ajduk4wnae54h`；原任务：`cmuoy4gqi005ejduka79qc76i`。
-
 ## 原因
 
 保存的草稿具有完整的 7 个图片位置、必填字段、相邻详情接缝及末页参数。真正的失败项只有 `Remove internal audit/uncertainty copy`。

@@ -1,7 +1,7 @@
 {
   "version": "v5-benchmarks-2026-11-05",
   "scope": "仅开发验收；示范品牌、数值、配件与香调均非真实商品资料，运行时不导入这些事实",
-  "sourceRoot": "D:/system/documents/CodeX/2026-11-03/install-or-upgrade-browser-harness-to/详情页经验包/",
+  "sourceRoot": "test-output/v5-benchmarks/experience-pack/",
   "rubric": { "productIdentity": 30, "informationAccuracy": 25, "narrative": 20, "mobileReadability": 15, "visualUnity": 10 },
   "threshold": 85,
   "hardFailures": ["错产品", "虚构关键参数", "错误步骤", "明显文字溢出"],
@@ -9,6 +9,6 @@
     { "id": "rice-demo", "category": "kitchen_appliances", "hero": 5, "detail": 8, "config": "电饭锅示范配置.json", "prompt": "提示词/电饭锅示范提示词.md", "images": "图片/电饭锅示范", "identity": "MoriCook S1", "demoOnly": true },
     { "id": "perfume-demo", "category": "beauty_fragrance", "hero": 5, "detail": 8, "config": "香水示范配置.json", "prompt": "提示词/香水示范提示词.md", "images": "图片/香水示范", "identity": "AURELIA No.07", "demoOnly": true },
     { "id": "vacuum-demo", "category": "home_appliances", "hero": 2, "detail": 4, "prompt": "提示词/吸尘器示范提示词.md", "images": "图片/吸尘器示范", "identity": "CleanFlow V9", "demoOnly": true },
-    { "id": "white-rice-sparse", "category": "kitchen_appliances", "hero": 5, "detail": 8, "source": "D:/File/Codex/MxinspireFlowGpt/output/imagegen/rice-cooker-white-20261105-b6f317a9.png", "knownFacts": "仅可见外观；容量、内胆、加热、菜单、配件及性能未知", "demoOnly": false }
+    { "id": "white-rice-sparse", "category": "kitchen_appliances", "hero": 5, "detail": 8, "source": "test-output/v5-benchmarks/white-rice.png", "knownFacts": "仅可见外观；容量、内胆、加热、菜单、配件及性能未知", "demoOnly": false }
   ]
 }

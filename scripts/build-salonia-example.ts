@@ -3,8 +3,7 @@ import { commercePlanSchema, validateCommercePlan } from "../lib/detail-runs/mer
 import { currentArtDirectionSchema, validateArtDirection, compileArtPrompt } from "../lib/detail-runs/art-direction";
 
 // Authored example from the actual supplied photograph; no model or paid image calls.
-const sourceId = "cmumrwhwd0033jdnkpo40blgv";
-const sourcePath = "D:/File/Codex/MxinspireFlowGpt/repo/storage/uploads/cmumrwhor0031jdnknp010zyu/1790692201882-Ls6yp--screenshot-20260530-133852.png";
+const sourceId = "example-salonia-photo";
 const evidence = [
   { id: "identity", claim: "用户原图展示吹风机，机身可见 SALONIA 字样；该字样不构成真伪或授权证明。" },
   { id: "appearance", claim: "原图展示黑色与白色外观；不据此推断在售 SKU、套装或发货数量。" },
@@ -127,7 +126,7 @@ const targets = frames.map(f => ({ id: f.id, kind: f.kind, copy: f.copy.join("\n
 const issues = [...validateCommercePlan(plan, [sourceId], null, []), ...validateArtDirection(artDirection, targets)];
 if (issues.length) throw new Error(issues.join("\n"));
 const result = {
-  sourceProjectId: "cmumrwhor0031jdnknp010zyu", sourceAssetId: sourceId,
+  sourceProjectId: "example-salonia-project", sourceAssetId: sourceId,
   scope: "人工编写并通过程序契约检查的 3 张头图 + 4 张详情图示范方案；尚未进行本方案的真实模型出图验收。",
   styleReferences: [{ id: "dark-editorial", role: "STYLE ONLY", reason: "黑白层次、边缘光与大字主次" }, { id: "cool-sculpture", role: "STYLE ONLY", reason: "筒状商品曲面受光与三维空间；不继承蓝色或参考文案" }],
   plan, artDirection,
@@ -136,7 +135,7 @@ const result = {
 writeFileSync("docs/salonia-complete-page-plan.json", JSON.stringify(result, null, 2) + "\n", "utf8");
 const md = [
   "# SALONIA 吹风机 · 完整详情页示范方案", "", "3 张头图 + 4 张详情图。基于当前项目原图人工设计，并通过实际生成流程使用的方案、分镜和提示词校验；本文件不是新生成成品，也不代表已经完成真实视觉验收。", "",
-  `原始依据：[商品原图](${sourcePath})。现有项目和图片均保留，本方案没有触发收费请求。`, "",
+  "原始依据为用户提供的 SALONIA 吹风机照片。公开方案以 `example-salonia-photo` 指代这张照片。", "",
   "## 设计主线", "", "**黑白有型，日常有序。** 石墨黑、暖白与一笔鼠尾草绿，统一摄影光线和字体家族。封面建立立体感，场景表达生活关系，局部负责看清商品，长页以产品档案收尾。避免七张图都用正面商品配上方标题。", "",
   "完整是信息任务完整，不是用未知参数填满模板。现有依据适合外观设计路线；功率、风速、负离子、噪声、速干时间、重量、电压、档位、配件、价格、认证和售后均不编写。若之后补齐这些信息，应将相应展示模块升级为有依据的功能说明，而不是增加空白屏。", "",
   "## 依据与边界", "", ...evidence.map(e => `- ${e.claim}`), "",

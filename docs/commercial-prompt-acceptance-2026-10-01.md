@@ -9,8 +9,7 @@
 ## 验收输入与隔离
 
 - 原始商品图：`../ui-review/commercial-source.png`。
-- 原项目：`cmuoabig90000jd00irvni3sm`；旧版对照：`cmuoe9fa4001njd000519adrf`。
-- 本轮独立项目：`cmuovhuw70010jduken9pntqd`。没有覆盖原项目或旧版成品。
+- 本轮在独立项目中运行，沿用原项目作比较，同时保留旧版对照成品。
 - 3 张 1:1 头图 + 4 张 3:4 详情；中文；偏丰富商业图文；沿用项目模型与 auto 画质。
 - 模型标识：规划 `gpt-6-luna`，图像 `gpt-image-2.5-sunburst`。这是现有兼容服务返回的模型配置名称，不据此断言其官方产品归属。
 
@@ -57,7 +56,7 @@
 ## 产物
 
 - 参考 48 个可见图位的逐页分析与新提示词结构：`commercial-prompt-redesign-2026-10-01.md`。
-- 实测项目：http://127.0.0.1:3000/projects/cmuovhuw70010jduken9pntqd/editor
+- 在本地工作台的「我的作品」中可打开已保存的实测项目。
 - 实际逐页定稿提示词：`../ui-review/commercial-final/final-prompts.md`。
 - 每个图片版本的完整实际请求：`../ui-review/commercial-final/versions.json`。
 - 机器可读状态与评审：`../ui-review/commercial-final/report.json`。

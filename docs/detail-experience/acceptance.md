@@ -51,7 +51,7 @@
 
 ## 真实视觉验收
 
-基准清单：`tests/fixtures/v5-benchmarks.json`。原经验包电饭锅5+8、香水5+8、吸尘器2+4是视觉基准；示范品牌参数只用于明确标注的演示fixture。白底电饭煲额外验证缺资料与外观保留。
+基准清单：`tests/fixtures/v5-benchmarks.json`。复现时，将经验包放在仓库的 `test-output/v5-benchmarks/experience-pack/`，白底电饭煲参考图放在同级的 `white-rice.png`。原经验包电饭锅5+8、香水5+8、吸尘器2+4是视觉基准；示范品牌参数只用于明确标注的演示fixture。白底电饭煲额外验证缺资料与外观保留。
 
 每套先生成两张样图，人工检查后由用户确认再完成剩余页。记录实际模型ID、画质请求、输出像素和请求次数。评分权重：产品一致性30、信息准确25、叙事20、手机阅读15、视觉统一10；目标85，且无错产品、虚构关键参数、错误步骤或明显溢出。
 
@@ -59,7 +59,7 @@
 
 2026-11-05反馈：“不认可，为什么这个这么素，之前的内容明明很详细啊”。本次真实视觉验收未通过，剩余11张不生成。以下保留首次测试记录；V5.2针对内容缺失的修正和回归见[内容简化修正](content-density-correction.md)。
 
-- 项目：`cmw3cl6590029jd8wtw93dokt`（V5 实测 · 白底电饭煲）；任务：`cmw3cqvo9002djd8wcy8zt555`。
+- 项目：V5 实测 · 白底电饭煲。
 - 请求5张头图、8张详情。当前 `WAITING_SAMPLE_APPROVAL`，2/13张完成，剩余11张尚未请求。样图为第1张头图及第2张详情图。
 - 商品来源是fixture中的白底图。容量、内胆、加热、菜单、配件及性能均未补充，不从旧示范借用参数。
 - 实际策划模型 `gpt-6-luna`，实际图像模型 `gpt-image-2.5-flare`；画质请求 `high`、尺寸 `auto`。头图实际1024×1024，详情实际880×1184；不将画质选项等同于固定高清像素。
@@ -69,20 +69,15 @@
 - 第2张样图的标签由y=19%移到18%，只调用本地合成。底图资产保持不变、生成请求总数仍为2，新的最终合成版本已保存。此项验证了文字微调无需重新生图。
 - 两张样图均保留白色圆角机身、黑色上盖、前面板与五个圆形按键的主要识别特征，新增文字清晰，未加入容量或性能数字。是否达到原示范的商品一致性、内容丰富度和设计质量仍待用户确认；仅凭两张外观页不能评定整套叙事得分。
 
-最终样图资产：
+头图 1 和详情 2 的底图与合成图均已保存。
 
-| 页面 | 原图资产 | 最终合成资产 | 本地文件（相对storage） |
-| --- | --- | --- | --- |
-| 头图1 | `cmw3dh40b0035jd8w47efvvj3` | `cmw3dh45z0037jd8wjgfb14pw` | `generated/cmw3cl6590029jd8wtw93dokt/cmw3d9vkr002fjd8wqbjrbc47/1793872676947-LgWPoO.png` |
-| 详情2 | `cmw3dhyaz003bjd8wbsv2d9wq` | `cmw3dqe17003hjd8wnmozsvw7` | `generated/cmw3cl6590029jd8wtw93dokt/cmw3d9vle002rjd8wx3p5pi0g/1793873109638-azL-_v.png` |
-
-不含凭证的真实方案、完整提示词、研究快照和请求清单保存于 `test-output/v5-live-acceptance/white-rice-samples.json`；界面截图为同目录 `sample-approval.png`。浏览器本地录制目录为 `C:/Users/baize/.config/browser-harness/agent-workspace/recordings/mxpage-v5-acceptance`。
+不含凭证的真实方案、完整提示词、研究快照和请求清单保存于 `test-output/v5-live-acceptance/white-rice-samples.json`；界面截图为同目录 `sample-approval.png`。
 
 ### 完整资料电饭煲：两张样图已完成，质量尚未通过
 
 按用户要求重新使用原经验包的 `电饭锅示范配置.json`、`提示词/电饭锅示范提示词.md` 及示范图片01、07、11。该项目明确是虚构产品演示；4L、5种菜单和24h仅为示例，不迁移到白底真实商品项目。
 
-- 项目 `cmw3guc85003kjd8wl27vylv4`；任务 `cmw3h1jxj003sjd8woz9zyad3`。5+8共13页，实际生成头图1及详情7（全套index 0、11），当前 `WAITING_SAMPLE_APPROVAL`；其余11页未请求。
+- 5+8共13页，实际生成头图1及详情7（全套index 0、11），当前 `WAITING_SAMPLE_APPROVAL`；其余11页未请求。
 - 实际策划 `gpt-6-luna`、生图 `gpt-image-2.5-flare`；画质 `high`，尺寸 `auto`。最终头图1024×1024，详情880×1184。
 - V5文本请求6次：BRIEF 1、STRATEGY 1、DIRECTION 4批；配置识别另1次。图像请求2次，均完成。生成后模型质检0次、付费重画0次。两次本地排版保存均复用原始底图，生成请求数仍为2。
 - UI上传原示范01作为商品依据，07与11作为风格资料，集中资料确认后规划。人工确认修改了文案、同义内容绑定及菜单限定；不是无人干预自动通过。编译中的分号/冒号比较误报已经修复，真正缺失的解释仍被检查。
@@ -90,12 +85,9 @@
 - 首次合成出现模型文字与本地文字重叠。原因是编译同时传入旧策划的标题文案与内容单元的完整答案，并使用带广告字的参考图。已通过本地背景色块与文字布局修正当前样图；新模板 `commerce-director-2026-11-v5.2.1` 不再把旧策划主画面及答案文案作为绘图指令，并明确不复制参考图的画外广告字。该提示词修正仅完成回归测试，尚未再次付费生图验证效果。
 - **仍不满足发布验收**：详情操作图增加了源图没有的左右按键；清洁小图仍呈现插头连着插座，与断电条件不符；本地遮盖文字区比原示范生硬。内容密度改善不能抵消商品一致性和动作条件错误，不打85分，不批准剩余图片。
 
-| 页面 | 原图资产 | 最终合成资产 | 本地文件（相对storage） |
-| --- | --- | --- | --- |
-| 头图1 | `cmw3hkv1e004kjd8wwmfk9tee` | `cmw3hxdmu004wjd8wee59v6x3` | `generated/cmw3guc85003kjd8wl27vylv4/cmw3hhpyg003ujd8w8y6ch7a4/1793880154174-V0Uhqg.png` |
-| 详情7 | `cmw3hm12c004qjd8wd2d2gxf5` | `cmw3hxzma0050jd8wq6dkzgn2` | `generated/cmw3guc85003kjd8wl27vylv4/cmw3hhq0s004gjd8wjmueva9j/1793880182665-YyiFxh.png` |
+头图 1 和详情 7 的底图与合成图均已保存。
 
-证据保存于忽略目录 `test-output/v5-live-acceptance/rice-complete-samples.json`（已排除凭证及结果下载链接）。原始编译提示词保留，当前本地文字以directions为准。录制路径为 `C:/Users/baize/.config/browser-harness/agent-workspace/recordings/mxpage-v52-rice-complete`。此次回归 `test:detail` 126/126、typecheck与lint通过；真实视觉状态仍未通过。
+证据保存于忽略目录 `test-output/v5-live-acceptance/rice-complete-samples.json`（已排除凭证及结果下载链接）。原始编译提示词保留，当前本地文字以directions为准。此次回归 `test:detail` 126/126、typecheck与lint通过；真实视觉状态仍未通过。
 
 全量 `npm test` 本次434/436通过，2项缩略图缓存测试在Windows沙箱临时目录重命名时报EPERM；同一测试文件在普通临时目录重跑3/3通过。未为该环境限制修改缓存代码，原始日志保留于 `test-output/v5-complete-rice-tests.log`。
 
@@ -109,12 +101,9 @@
 - 新文字层支持字重、对齐、内边距、圆角；裁切和文字布局均保存在最终版本中，旧底图不改。详情仍保留四步、维护条件、蒸汽阀说明与配件清单。
 - 当前仍为 `WAITING_SAMPLE_APPROVAL`。改善后的商品一致性与排版需要用户确认，不自行填写85分或发布通过结论。
 
-| 页面 | 最终资产 | 本地文件（相对storage） |
-| --- | --- | --- |
-| 头图1 | `cmw3iwrlo005gjd8wzesedv18` | `generated/cmw3guc85003kjd8wl27vylv4/cmw3hhpyg003ujd8w8y6ch7a4/1793881805232-KGp-lv.png` |
-| 详情7 | `cmw3ixcl8005kjd8ww6dnmcrx` | `generated/cmw3guc85003kjd8wl27vylv4/cmw3hhq0s004gjd8wjmueva9j/1793881832437-PJbSfZ.png` |
+头图 1 和详情 7 的修订版本已保存。
 
-修订证据为 `test-output/v5-live-acceptance/rice-refined-samples.json`，录制目录 `C:/Users/baize/.config/browser-harness/agent-workspace/recordings/mxpage-v523-rice-refinement`。
+修订证据为 `test-output/v5-live-acceptance/rice-refined-samples.json`。
 
 ### 未完成的发布验收
 

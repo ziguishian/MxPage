@@ -1,6 +1,6 @@
 {
-  "sourceProjectId": "cmumrwhor0031jdnknp010zyu",
-  "sourceAssetId": "cmumrwhwd0033jdnkpo40blgv",
+  "sourceProjectId": "example-salonia-project",
+  "sourceAssetId": "example-salonia-photo",
   "scope": "人工编写并通过程序契约检查的 3 张头图 + 4 张详情图示范方案；尚未进行本方案的真实模型出图验收。",
   "styleReferences": [
     {
@@ -151,25 +151,25 @@
         "id": "identity",
         "claim": "用户原图展示吹风机，机身可见 SALONIA 字样；该字样不构成真伪或授权证明。",
         "source": "image",
-        "sourceRef": "cmumrwhwd0033jdnkpo40blgv"
+        "sourceRef": "example-salonia-photo"
       },
       {
         "id": "appearance",
         "claim": "原图展示黑色与白色外观；不据此推断在售 SKU、套装或发货数量。",
         "source": "image",
-        "sourceRef": "cmumrwhwd0033jdnkpo40blgv"
+        "sourceRef": "example-salonia-photo"
       },
       {
         "id": "shape",
         "claim": "横向筒状机身、竖直手柄；筒身与手柄连接处的形状和接缝可见。",
         "source": "image",
-        "sourceRef": "cmumrwhwd0033jdnkpo40blgv"
+        "sourceRef": "example-salonia-photo"
       },
       {
         "id": "cord",
         "claim": "手柄底部连接线缆，连接区域附近可见环形挂环；插头未显示。",
         "source": "image",
-        "sourceRef": "cmumrwhwd0033jdnkpo40blgv"
+        "sourceRef": "example-salonia-photo"
       }
     ],
     "visualSystem": {

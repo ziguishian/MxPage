@@ -45,8 +45,7 @@ TypeScript：`npx tsc --noEmit`。
 
 ## 真实验收
 
-独立项目：`cmuoe9fa4001njd000519adrf`。
-来源：`cmuoabig90000jd00irvni3sm` 的充电器原图。
+本轮使用独立项目，商品素材沿用原项目的充电器原图。
 模型：gpt-6-luna / gpt-image-2.5-sunburst；自动画质；3 张头图 + 4 张详情；最多 14 次图片请求。
 旧描述中“可折叠扁脚”没有可靠依据，已在验收输入中改为“外露金属插脚，折叠结构未确认”。
 
