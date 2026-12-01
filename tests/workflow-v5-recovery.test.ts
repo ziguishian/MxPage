@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { before, after, beforeEach, test } from "node:test";
+import { before, after, beforeEach, afterEach, test } from "node:test";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -28,6 +28,7 @@ const completion=(data:unknown)=>Response.json({choices:[{message:{content:JSON.
 before(async()=>{
  directory=await mkdtemp(path.join(tmpdir(),"mxpage-v5-test-"));const filename=path.join(directory,"test.db");
  const {DatabaseSync}=createRequire(import.meta.url)("node:sqlite"),sqlite=new DatabaseSync(filename);
+ sqlite.exec("PRAGMA journal_mode=WAL");
  for(const item of (await readdir("prisma/migrations",{withFileTypes:true})).filter(i=>i.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name)))sqlite.exec(await readFile(path.join("prisma/migrations",item.name,"migration.sql"),"utf8"));sqlite.close();
  process.env.DATABASE_URL=`file:${filename.replaceAll("\\","/")}`;process.env.STORAGE_ROOT=path.join(directory,"storage");
  delete process.env.LOCK_BASE_URL;delete process.env.FORCED_API_BASE;delete process.env.FORCED_API_BASE_URL;
@@ -68,6 +69,10 @@ before(async()=>{
  };
 });
 beforeEach(()=>{calls=[];referenceCalls=[];planningCalls=[];imagePrompts=[];failImage=false;failRender=false;thinDirection=false;multipleViews=false;peak=0;holdImage=undefined;batchReply=undefined;});
+afterEach(async () => {
+ const workers: Set<string> | undefined = (globalThis as any).detailV5Workers;
+ for (const id of workers ?? []) await settle(id);
+});
 after(async()=>{globalThis.fetch=originalFetch;await db.$disconnect();assert.ok(path.basename(directory).startsWith("mxpage-v5-test-"));await rm(directory,{recursive:true,force:true,maxRetries:5});});
 async function control(run:{id:string;projectId:string},action:Parameters<typeof service.controlDetailRun>[2],data:unknown){return runtime.runWithProviderCredentials(credentials,()=>service.controlDetailRun(run.projectId,run.id,action,data,credentials));}
 async function start(h=3,d=4,expected="WAITING_PROMPTS",withStyle=false,newFlow=false,sourceCount=1,simpleFlow=false){
@@ -456,9 +461,12 @@ test("30 pages use at most four directions per batch and freeze library versions
 test("cancel drains only the dispatched sample; concurrent resumes start a single worker",async()=>{
  let run=await start(1,2);let release!:()=>void;holdImage=new Promise<void>(resolve=>{release=resolve;});
  const review=cpOf(run).promptReview!;
- await control(run,"confirm-prompts",{revision:review.revision,confirmationId:randomUUID(),pages:review.pages});
- for(let i=0;i<500 && !inFlight;i++)await pause();assert.equal(inFlight,1);
- await control(run,"cancel",{});release();holdImage=undefined;run=await settle(run.id);
+ try {
+   await control(run,"confirm-prompts",{revision:review.revision,confirmationId:randomUUID(),pages:review.pages});
+   for(let i=0;i<500 && !inFlight;i++)await pause();assert.equal(inFlight,1);
+   await control(run,"cancel",{});
+ } finally { release(); holdImage=undefined; }
+ run=await settle(run.id);
  assert.equal(run.status,"CANCELED");assert.equal(cpOf(run).images.filter(i=>i.assetId).length,1);assert.equal(calls.filter(c=>c==="image").length,1);
  const results=await Promise.allSettled([control(run,"resume",{}),control(run,"resume",{})]);assert.ok(results.some(r=>r.status==="fulfilled"));
  run=await settle(run.id);assert.equal(run.status,"WAITING_SAMPLE_APPROVAL");assert.equal(calls.filter(c=>c==="image").length,2);

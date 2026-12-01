@@ -23,6 +23,7 @@ type Call = { kind: "PLAN" | "PLAN_CONTENT_REPAIR" | "INPUT_SUGGESTIONS" | "ART_
 let calls: Call[] = [];
 let respond: (call: Call) => Promise<Response>;
 let inFlight = 0, peak = 0;
+const requestGates: Array<() => void> = [];
 const pause = () => new Promise(resolve => setTimeout(resolve, 10));
 async function until(check: () => boolean | Promise<boolean>) {
   for (let i = 0; i < 800; i++) { if (await check()) return; await pause(); }
@@ -49,6 +50,7 @@ async function approve(run: { id: string; projectId: string; checkpoint: unknown
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>(done => { resolve = done; });
+  requestGates.push(resolve);
   return { promise, resolve };
 }
 function plan(heroes = 3, details = 4) {
@@ -129,6 +131,7 @@ before(async () => {
   const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
   const sqlite = new DatabaseSync(filename);
   try {
+    sqlite.exec("PRAGMA journal_mode=WAL");
     const migrations = path.resolve("prisma/migrations");
     for (const item of (await readdir(migrations, { withFileTypes: true })).filter(item => item.isDirectory()).sort((a,b) => a.name.localeCompare(b.name))) sqlite.exec(await readFile(path.join(migrations, item.name, "migration.sql"), "utf8"));
   } finally { sqlite.close(); }
@@ -183,7 +186,13 @@ before(async () => {
   };
 });
 beforeEach(() => { calls = []; peak = 0; respond = success; });
-afterEach(() => { assert.equal(count("IMAGE_REVIEW"), 0); assert.equal(count("SET_REVIEW"), 0); });
+afterEach(async () => {
+  // A failed assertion must release mock requests before the next test replaces the responder.
+  for (const release of requestGates.splice(0)) release();
+  await until(() => !(globalThis as any).detailV4Workers?.size);
+  assert.equal(count("IMAGE_REVIEW"), 0);
+  assert.equal(count("SET_REVIEW"), 0);
+});
 for (const withStyle of [false, true]) {
   test(`commerce selling-point briefs reach planner and director with style=${withStyle}`, async () => {
     const projectId = await project();
@@ -1100,12 +1109,19 @@ test("cancel drains the dispatched hero, blocks immediate resume and does not la
   assert.equal(result.status, "COMPLETED"); assert.equal(count("GENERATE"), 7);
 });
 
-test("cancel during two parallel requests saves both and launches no subsequent requests", async () => {
+test("cancel during two parallel requests saves both and launches no subsequent requests", { timeout: 60_000 }, async () => {
   const fixture = await seed({ generated: [0], checked: true });
   const gate = deferred();
-  respond = async call => { if (call.kind === "GENERATE") await gate.promise; return success(call); };
+  const bothDispatched = deferred();
+  respond = async call => {
+    if (call.kind === "GENERATE") {
+      if (count("GENERATE") === 2) bothDispatched.resolve();
+      await gate.promise;
+    }
+    return success(call);
+  };
   await service.controlV4DetailRun(fixture.projectId, fixture.runId, "resume", {}, credentials);
-  await until(() => count("GENERATE") === 2);
+  await bothDispatched.promise;
   await service.controlV4DetailRun(fixture.projectId, fixture.runId, "cancel", {}, credentials);
   gate.resolve();
   const run = await settled(fixture.runId);
