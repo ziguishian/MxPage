@@ -306,6 +306,31 @@ Contributions of all kinds are welcome, including bug reports, feature requests,
 
 If you find MxPage useful, consider giving it a ⭐ on GitHub and sharing it with others.
 
+## 🚀 即将更新 · Coming Soon
+
+MxPage 正在持续进化，以下是下一阶段计划探索的功能，具体发布时间以实际开发进度为准。
+
+### 1. 🔍 参考详情页分析（Reference Design）
+
+上传商品详情页截图，或输入公开网页链接，让 AI 分析参考页面的内容结构、营销卖点和视觉风格，并结合自己的商品资料，辅助完成新的详情页策划与生成。
+
+*注：AI 分析结果可能存在偏差，需要人工确认和调整，不保证 100% 还原原始设计。*
+
+### 2. 📚 AI 提示词仓库（Prompt Library）
+
+建立开放的设计提示词资源库，分享和复用优秀的 AI 创作经验。
+
+- 电商详情页与商品摄影
+- 品牌设计与视觉识别
+- 海报、排版与平面设计
+- 图片风格反推与设计复刻
+
+支持浏览、搜索、复制和分享，让更多优秀的设计方法能够被重复使用。
+
+---
+
+**More features are coming. Stay tuned.**
+
 ## ⭐ Star History
 [![Star History Chart](https://api.star-history.com/svg?repos=ziguishian/MxPage&type=Date)](https://star-history.com/#ziguishian/MxPage&Date)
 
